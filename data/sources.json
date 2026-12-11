@@ -1,0 +1,50 @@
+[
+  {
+    "id": "rockstar",
+    "name": "Rockstar Games",
+    "kind": "official",
+    "homepage": "https://www.rockstargames.com/"
+  },
+  {
+    "id": "nag",
+    "name": "NAG",
+    "kind": "media",
+    "homepage": "https://www.nag.co.za/"
+  },
+  {
+    "id": "mmoculture",
+    "name": "MMO Culture",
+    "kind": "media",
+    "homepage": "https://mmoculture.com/"
+  },
+  {
+    "id": "tech4gamers",
+    "name": "Tech4Gamers",
+    "kind": "media",
+    "homepage": "https://gta.tech4gamers.com/"
+  },
+  {
+    "id": "vulkk",
+    "name": "VULKK",
+    "kind": "media",
+    "homepage": "https://vulkk.com/"
+  },
+  {
+    "id": "gamesfuze",
+    "name": "GamesFuze",
+    "kind": "media",
+    "homepage": "https://gamesfuze.com/"
+  },
+  {
+    "id": "player-one",
+    "name": "Player.One",
+    "kind": "media",
+    "homepage": "https://www.player.one/"
+  },
+  {
+    "id": "gamerant",
+    "name": "Game Rant",
+    "kind": "media",
+    "homepage": "https://gamerant.com/"
+  }
+]

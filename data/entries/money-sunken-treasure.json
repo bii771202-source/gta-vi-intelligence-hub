@@ -1,0 +1,14 @@
+{
+  "id": "money-sunken-treasure",
+  "category": "money",
+  "tags": [
+    "寶藏",
+    "潛水",
+    "賽車"
+  ],
+  "credibility": "C",
+  "credibilityReason": "僅單一來源，尚未交叉比對或實測。",
+  "prelaunch": false,
+  "updatedAt": "2026-12-11",
+  "verificationStatus": "partially_verified"
+}

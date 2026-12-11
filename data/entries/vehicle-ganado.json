@@ -1,0 +1,13 @@
+{
+  "id": "vehicle-ganado",
+  "category": "vehicles",
+  "tags": [
+    "Ganado",
+    "安全屋"
+  ],
+  "credibility": "C",
+  "credibilityReason": "僅單一來源，尚未交叉比對或實測。",
+  "prelaunch": false,
+  "updatedAt": "2026-12-10",
+  "verificationStatus": "partially_verified"
+}

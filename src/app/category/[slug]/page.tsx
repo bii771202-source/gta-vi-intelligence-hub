@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { EntryList } from "@/components/EntryList";
+import { visibleCategories } from "@/lib/categories";
+import { getEntries, getGuides } from "@/lib/data";
+import { CATEGORIES } from "@/lib/types";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
+export const generateStaticParams = () =>
+  visibleCategories([...getEntries(), ...getGuides()]).map((c) => ({ slug: c.slug }));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: CATEGORIES.find((c) => c.slug === slug)?.name };
+}
+
+export default async function CategoryPage({ params }: Props) {
+  const { slug } = await params;
+  const category = CATEGORIES.find((c) => c.slug === slug);
+  if (!category) notFound();
+
+  const entries = getEntries().filter((e) => e.category === slug);
+  const guides = getGuides().filter((g) => g.category === slug);
+
+  return (
+    <>
+      <h1 className="text-3xl font-bold">{category.name}</h1>
+      <p className="mb-6 text-muted">{category.desc}</p>
+      {guides.map((g) => (
+        <Link key={g.slug} href={`/guides/${g.slug}/`} className="mb-4 block border-l-4 border-signal bg-panel p-4">
+          <span className="block font-bold">{g.title}</span>
+          <span className="block text-sm text-muted">{g.summary}</span>
+        </Link>
+      ))}
+      <EntryList entries={entries} />
+    </>
+  );
+}

@@ -1,0 +1,48 @@
+import fs from "node:fs";
+import path from "node:path";
+import { getEntries } from "../src/lib/data.ts";
+import { normalizeUrl, titleSimilarity } from "../src/lib/dedupe.ts";
+
+export const INBOX = path.join(process.cwd(), "data", "inbox");
+
+export interface InboxItem {
+  url: string;
+  titleOriginal: string;
+  language: string;
+  publishedAt: string | null;
+  retrievedAt: string;
+  note?: string;
+}
+
+function readInbox(): InboxItem[] {
+  if (!fs.existsSync(INBOX)) return [];
+  return fs
+    .readdirSync(INBOX)
+    .filter((n) => n.endsWith(".json"))
+    .map((n) => JSON.parse(fs.readFileSync(path.join(INBOX, n), "utf8")) as InboxItem);
+}
+
+/** 回傳重複原因；沒有重複則回傳 null。 */
+export function findDuplicate(url: string, title: string): string | null {
+  const target = normalizeUrl(url);
+  const known = [
+    ...getEntries().flatMap((e) => e.sources.map((s) => ({ ref: e.id, url: s.url, title: s.titleOriginal }))),
+    ...readInbox().map((i) => ({ ref: "inbox", url: i.url, title: i.titleOriginal })),
+  ];
+  for (const k of known) {
+    if (normalizeUrl(k.url) === target) return `網址已存在（${k.ref}）`;
+    if (title && titleSimilarity(k.title, title) >= 0.85) return `標題與 ${k.ref} 高度相似`;
+  }
+  return null;
+}
+
+export function saveToInbox(item: InboxItem): string {
+  fs.mkdirSync(INBOX, { recursive: true });
+  const slug = item.titleOriginal.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  let file = path.join(INBOX, `${item.retrievedAt}-${slug || "item"}.json`);
+  for (let n = 2; fs.existsSync(file); n++) file = path.join(INBOX, `${item.retrievedAt}-${slug || "item"}-${n}.json`);
+  fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n");
+  return path.relative(process.cwd(), file);
+}
+
+export const today = () => new Date().toISOString().slice(0, 10);

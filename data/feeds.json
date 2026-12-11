@@ -1,0 +1,8 @@
+[
+  {
+    "name": "範例（請換成確認過條款的 RSS / Atom 網址）",
+    "url": "https://example.com/feed.xml",
+    "language": "en",
+    "enabled": false
+  }
+]

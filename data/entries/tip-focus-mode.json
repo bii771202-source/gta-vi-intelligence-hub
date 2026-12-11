@@ -1,0 +1,15 @@
+{
+  "id": "tip-focus-mode",
+  "category": "tips",
+  "tags": [
+    "Focus",
+    "操作",
+    "新手"
+  ],
+  "credibility": "C",
+  "credibilityReason": "NAG 與 MMO Culture 說法一致，但無法證明兩者獨立，本站也尚未實測。",
+  "prelaunch": false,
+  "updatedAt": "2026-12-10",
+  "featured": true,
+  "verificationStatus": "partially_verified"
+}

@@ -1,0 +1,66 @@
+{
+  "id": "tip-stash-cash",
+  "sources": [
+    {
+      "sourceId": "nag",
+      "titleOriginal": "GTA 6 Beginner's Guide: Things I Wish I Knew Before Exploring Leonida",
+      "url": "https://www.nag.co.za/2026/11/23/gta-6-beginners-guide-things-i-wish-i-knew-before-exploring-leonida/",
+      "language": "en",
+      "publishedAt": "2026-11-23",
+      "retrievedAt": "2026-12-10"
+    },
+    {
+      "sourceId": "mmoculture",
+      "titleOriginal": "GTA 6 Beginner's Guide: Essential Tips and Tricks for Your First Hours in Leonida",
+      "url": "https://mmoculture.com/tips-guides/gta-6-beginners-guide/",
+      "language": "en",
+      "publishedAt": "2026-11-23",
+      "retrievedAt": "2026-12-10"
+    },
+    {
+      "sourceId": "tech4gamers",
+      "titleOriginal": "GTA 6 How to Stash Cash Under Jason's Floorboards",
+      "url": "https://gta.tech4gamers.com/gta-6/guides/store-cash-under-floorboards/",
+      "language": "en",
+      "publishedAt": null,
+      "retrievedAt": "2026-12-10",
+      "relation": "warning"
+    },
+    {
+      "sourceId": "vulkk",
+      "titleOriginal": "GTA 6 End of Chapter 1: What You Lose and Keep",
+      "url": "https://vulkk.com/2026/11/26/what-you-lose-and-keep-at-the-end-of-chapter-1-in-gta-6/",
+      "language": "en",
+      "publishedAt": "2026-11-26",
+      "retrievedAt": "2026-12-10",
+      "relation": "warning"
+    },
+    {
+      "sourceId": "gamesfuze",
+      "titleOriginal": "GTA 6: Things You'll Lose After Chapter 1 and What to Do Before",
+      "url": "https://gamesfuze.com/guides/gta-6-things-youll-lose-after-chapter-1-and-what-to-do-before/",
+      "language": "en",
+      "publishedAt": "2026-11-22",
+      "retrievedAt": "2026-12-10",
+      "relation": "warning"
+    },
+    {
+      "sourceId": "player-one",
+      "titleOriginal": "GTA 6 Money Warning: Your Cash and Bank Balance Can Disappear After Chapter 1, but Family Savings Survives",
+      "url": "https://www.player.one/gta-6-money-warning-your-cash-bank-balance-can-disappear-after-chapter-1-family-savings-survives-164634",
+      "language": "en",
+      "publishedAt": "2026-11-25",
+      "retrievedAt": "2026-12-10",
+      "relation": "warning"
+    },
+    {
+      "sourceId": "gamerant",
+      "titleOriginal": "Should You Deposit $5,000 in BuckMe in GTA 6? (Save for the Future)",
+      "url": "https://gamerant.com/gta-6-deposit-5000-buckme-family-savings-account/",
+      "language": "en",
+      "publishedAt": "2026-11-21",
+      "retrievedAt": "2026-12-11",
+      "relation": "warning"
+    }
+  ]
+}

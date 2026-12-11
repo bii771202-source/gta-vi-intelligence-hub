@@ -1,0 +1,26 @@
+name: 提交情報
+description: 提供值得收錄的 GTA VI 攻略、彩蛋或技巧
+title: "[情報] "
+labels: ["intel"]
+body:
+  - type: input
+    id: url
+    attributes: { label: 原始網址, placeholder: "https://" }
+    validations: { required: true }
+  - type: input
+    id: title
+    attributes: { label: 原始標題 }
+    validations: { required: true }
+  - type: textarea
+    id: summary
+    attributes: { label: 重點摘要, description: 用自己的話說明，請勿貼上全文。 }
+    validations: { required: true }
+  - type: dropdown
+    id: tested
+    attributes:
+      label: 你親自在遊戲中試過嗎？
+      options: ["沒有", "有（請在下方寫平台、版本、步驟）"]
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: 平台、遊戲版本與重現步驟 }

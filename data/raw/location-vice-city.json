@@ -1,0 +1,21 @@
+{
+  "id": "location-vice-city",
+  "sources": [
+    {
+      "sourceId": "rockstar",
+      "titleOriginal": "Grand Theft Auto VI - Rockstar Games",
+      "url": "https://www.rockstargames.com/VI",
+      "language": "en",
+      "publishedAt": null,
+      "retrievedAt": "2026-12-10"
+    },
+    {
+      "sourceId": "rockstar",
+      "titleOriginal": "Grand Theft Auto VI — Only in Leonida",
+      "url": "https://www.rockstargames.com/VI/only-in-leonida",
+      "language": "en",
+      "publishedAt": null,
+      "retrievedAt": "2026-12-10"
+    }
+  ]
+}

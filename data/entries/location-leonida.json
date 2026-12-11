@@ -1,0 +1,12 @@
+{
+  "id": "location-leonida",
+  "category": "locations",
+  "tags": [
+    "Leonida"
+  ],
+  "credibility": "S",
+  "credibilityReason": "Rockstar 官方頁面。",
+  "prelaunch": false,
+  "updatedAt": "2026-12-10",
+  "verificationStatus": "verified"
+}

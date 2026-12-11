@@ -1,0 +1,13 @@
+{
+  "id": "location-vice-city",
+  "category": "locations",
+  "tags": [
+    "Vice City",
+    "Leonida"
+  ],
+  "credibility": "S",
+  "credibilityReason": "Rockstar 官方頁面。",
+  "prelaunch": false,
+  "updatedAt": "2026-12-11",
+  "verificationStatus": "verified"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "character-jason",
+  "category": "characters",
+  "tags": [
+    "主角",
+    "Jason"
+  ],
+  "credibility": "S",
+  "credibilityReason": "Rockstar 官方頁面。",
+  "prelaunch": false,
+  "updatedAt": "2026-12-10",
+  "verificationStatus": "verified"
+}
