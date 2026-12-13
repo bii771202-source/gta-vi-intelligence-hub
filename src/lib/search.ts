@@ -7,7 +7,18 @@ export interface SearchDoc {
   summaryZh: string;
   category: CategorySlug;
   tags: string[];
-  grade: Grade;
+  /** 攻略沒有自己的可信度，不給等級。 */
+  grade?: Grade;
+  /** 內文純文字，只用於比對。 */
+  body?: string;
+}
+
+/** 全站搜尋結果：情報與攻略共用。 */
+export interface SiteDoc extends SearchDoc {
+  type: "intel" | "guide";
+  href: string;
+  verification: string;
+  updatedAt: string;
 }
 
 const fold = (s: string) => s.normalize("NFKC").toLowerCase();
@@ -22,6 +33,7 @@ export function searchDocs<T extends SearchDoc>(docs: T[], query: string): T[] {
         [fold(`${doc.titleZh} ${doc.titleOriginal}`), 5],
         [fold(doc.tags.join(" ")), 3],
         [fold(doc.summaryZh), 1],
+        [fold(doc.body ?? ""), 1],
       ];
       let score = 0;
       for (const term of terms) {

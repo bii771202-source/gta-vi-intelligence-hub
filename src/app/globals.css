@@ -17,6 +17,11 @@ body { background: var(--color-ink); color: var(--color-paper); line-height: 1.7
 :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
 
 .prose-guide h2 { font-size: 1.25rem; font-weight: 700; margin: 2rem 0 0.5rem; }
-.prose-guide p, .prose-guide ul { margin: 0.75rem 0; }
+.prose-guide p, .prose-guide ul, .prose-guide ol { margin: 0.75rem 0; }
 .prose-guide ul { list-style: disc; padding-left: 1.5rem; }
+.prose-guide ol { list-style: decimal; padding-left: 1.5rem; }
+.prose-guide { overflow-wrap: anywhere; }
+.prose-guide table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; overflow-wrap: normal; }
+.prose-guide th, .prose-guide td { border: 1px solid var(--color-line); padding: 0.5rem 0.75rem; text-align: left; }
+.prose-guide th { background: var(--color-panel); }
 .prose-guide a { color: var(--color-signal); text-decoration: underline; }

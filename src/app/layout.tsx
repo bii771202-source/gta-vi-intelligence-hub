@@ -5,7 +5,8 @@ import "@fontsource/barlow-condensed/700.css";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { visibleCategories } from "@/lib/categories";
-import { getEntries, getGuides } from "@/lib/data";
+import { getEntries } from "@/lib/data";
+import { getPublicGuides } from "@/lib/guides";
 
 export const metadata: Metadata = {
   title: { default: "GTA VI Intelligence Hub｜GTA 6 中文攻略與彩蛋資料庫", template: "%s｜GTA VI Intelligence Hub" },
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-signal focus:p-2 focus:text-ink">
           跳到主要內容
         </a>
-        <Nav categories={visibleCategories([...getEntries(), ...getGuides()]).map((c) => c.slug)} />
+        <Nav categories={visibleCategories([...getEntries(), ...getPublicGuides()]).map((c) => c.slug)} />
         <main id="main" className="mx-auto max-w-6xl px-4 py-8">{children}</main>
         <footer className="border-t border-line">
           <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-sm text-muted">

@@ -24,13 +24,13 @@ export function Nav({ categories }: { categories: CategorySlug[] }) {
         <Link href="/" className="font-display text-2xl font-bold">
           GTA VI Intelligence Hub
         </Link>
-        <nav aria-label="主選單" className="-mx-4 flex overflow-x-auto px-4 md:ml-auto">
+        <nav aria-label="主選單" className="-mx-2 flex flex-wrap md:ml-auto">
           {LINKS.filter(([href]) => !isCategoryHidden(href, categories)).map(([href, label]) => (
             <Link
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className="whitespace-nowrap border-b-2 border-transparent px-3 py-1 text-sm text-muted hover:text-paper aria-[current=page]:border-signal aria-[current=page]:text-paper"
+              className="whitespace-nowrap border-b-2 border-transparent px-2 py-2 text-sm sm:px-3 text-muted hover:text-paper aria-[current=page]:border-signal aria-[current=page]:text-paper"
             >
               {label}
             </Link>

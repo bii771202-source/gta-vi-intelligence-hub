@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { GradeBadge } from "./GradeBadge";
+import { ResultList } from "./ResultList";
 import { visibleCategories } from "@/lib/categories";
 import { GRADE_INFO } from "@/lib/grades";
-import { searchDocs, type SearchDoc } from "@/lib/search";
+import { searchDocs, type SiteDoc } from "@/lib/search";
 import { PUBLISHED_GRADES } from "@/lib/types";
 
-export function SearchClient({ docs }: { docs: SearchDoc[] }) {
+export function SearchClient({ docs }: { docs: SiteDoc[] }) {
   const params = useSearchParams();
   const urlQuery = params.get("q") ?? "";
   const [typed, setTyped] = useState<string | null>(null);
@@ -46,25 +45,15 @@ export function SearchClient({ docs }: { docs: SearchDoc[] }) {
           ))}
         </select>
       </div>
-      <p role="status" className="text-sm text-muted">找到 {results.length} 筆</p>
+      <p role="status" className="text-sm text-muted">
+        找到 {results.length} 筆{grade && "（攻略沒有單一可信度，篩選可信度時不列出）"}
+      </p>
       {results.length === 0 ? (
         <p className="border border-dashed border-line p-6 text-muted">
           沒有符合的資料。試試較短的關鍵字或英文名稱，或清除篩選條件。
         </p>
       ) : (
-        <ul className="divide-y divide-line border-y border-line">
-          {results.map((d) => (
-            <li key={d.id}>
-              <Link href={`/intel/${d.id}/`} className="group flex gap-4 py-4 hover:bg-panel">
-                <GradeBadge grade={d.grade} />
-                <span className="min-w-0">
-                  <span className="block font-bold group-hover:text-signal">{d.titleZh}</span>
-                  <span className="block text-sm text-muted">{d.summaryZh}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ResultList docs={results} />
       )}
     </div>
   );
