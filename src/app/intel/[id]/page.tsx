@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GradeBadge } from "@/components/GradeBadge";
 import { getEntries } from "@/lib/data";
+import { guidesReferencing } from "@/lib/siteIndex";
 import { CATEGORIES, READ_LIMIT_LABEL, RELATION_LABEL, VERIFICATION_LABEL } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,6 +22,8 @@ export default async function IntelPage({ params }: Props) {
   const e = getEntries().find((x) => x.id === id);
   if (!e) notFound();
   const category = CATEGORIES.find((c) => c.slug === e.category)!;
+
+  const guides = guidesReferencing(e.id);
 
   const facts: [string, string][] = [
     ["資料 ID", e.id],
@@ -48,6 +51,18 @@ export default async function IntelPage({ params }: Props) {
       </div>
       <p className="whitespace-pre-line">{e.summaryZh}</p>
       {!e.human && <p className="text-sm text-muted">以上中文內容由 AI 依來源改寫，尚未經人工審核。請以原始來源為準。</p>}
+
+      {guides.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-xl font-bold">相關攻略</h2>
+          {guides.map((g) => (
+            <Link key={g.slug} href={`/guides/${g.slug}/`} className="mb-2 block border-l-4 border-signal bg-panel p-4">
+              <span className="block font-bold">{g.title}</span>
+              <span className="block text-sm text-muted">{g.summary}</span>
+            </Link>
+          ))}
+        </section>
+      )}
 
       <section>
         <h2 className="mb-2 text-xl font-bold">原始來源</h2>

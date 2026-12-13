@@ -21,7 +21,7 @@ export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string
             <GradeBadge grade={e.credibility} />
             <span className="min-w-0">
               <span className="block font-bold group-hover:text-signal">{e.titleZh}</span>
-              <span className="line-clamp-2 block text-sm text-muted">{e.summaryZh}</span>
+              <span className="line-clamp-2 text-sm text-muted">{e.summaryZh}</span>
               <span className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
                 <span>
                   {e.sources[0]!.sourceName}

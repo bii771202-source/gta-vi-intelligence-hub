@@ -103,6 +103,21 @@ export const humanSchema = z.strictObject({
   note: z.string().optional(),
 });
 
+/** content/guides 的 frontmatter。未知欄位（例如拼錯的核准欄位）會讓建置失敗。 */
+export const guideSchema = z.strictObject({
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  category: z.enum(slugs),
+  updatedAt: date,
+  refs: z.array(id),
+  /** 以下三欄只能由審核者本人填寫；三欄都沒有代表草稿。 */
+  approvedBy: z.string().trim().min(1).optional(),
+  approvedAt: date.optional(),
+  approvedHash: z.string().regex(/^[0-9a-f]{64}$/, "必須是 64 碼小寫 SHA-256").optional(),
+});
+
+export type Guide = z.infer<typeof guideSchema> & { slug: string; body: string };
+
 export type Source = z.infer<typeof sourceSchema>;
 export type Raw = z.infer<typeof rawSchema>;
 export type AiText = z.infer<typeof aiSchema>;

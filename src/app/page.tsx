@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { EntryList } from "@/components/EntryList";
 import { GradeBadge } from "@/components/GradeBadge";
+import { ResultList } from "@/components/ResultList";
 import { SearchForm } from "@/components/SearchForm";
 import { visibleCategories } from "@/lib/categories";
-import { getEntries, getGuides } from "@/lib/data";
+import { getEntries } from "@/lib/data";
+import { getPublicGuides } from "@/lib/guides";
 import { GRADE_INFO } from "@/lib/grades";
+import { getSiteDocs, latestUpdates } from "@/lib/siteIndex";
 import { PUBLISHED_GRADES } from "@/lib/types";
 
 export default function Home() {
   const entries = getEntries();
   const featured = entries.filter((e) => e.featured);
-  const guides = getGuides();
+  const guides = getPublicGuides();
+  const latest = latestUpdates(getSiteDocs(), 5);
   const heading = "mb-3 text-xl font-bold";
 
   return (
@@ -22,6 +26,11 @@ export default function Home() {
         </h1>
         <p className="max-w-xl text-muted">Leonida 的攻略、彩蛋與實用技巧，每一筆都附來源，並標明有多可信。</p>
         <SearchForm />
+        {latest[0] && (
+          <p className="text-sm text-muted">
+            資料更新日期：<time dateTime={latest[0].updatedAt}>{latest[0].updatedAt}</time>
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="grades">
@@ -38,7 +47,7 @@ export default function Home() {
       </section>
 
       <section>
-        <h2 className={heading}>熱門攻略</h2>
+        <h2 className={heading}>精選攻略</h2>
         {guides.map((g) => (
           <Link key={g.slug} href={`/guides/${g.slug}/`} className="mb-4 block border-l-4 border-signal bg-panel p-4">
             <span className="block font-bold">{g.title}</span>
@@ -46,7 +55,13 @@ export default function Home() {
           </Link>
         ))}
         <EntryList entries={featured} />
-        <p className="mt-2 text-xs text-muted">目前由編輯挑選，尚未依瀏覽量排序。</p>
+        <p className="mt-2 text-xs text-muted">由編輯挑選。</p>
+      </section>
+
+      <section>
+        <h2 className={heading}>最新更新</h2>
+        <ResultList docs={latest} compact />
+        <Link href="/search/" className="mt-2 inline-block text-sm text-muted underline">瀏覽全部內容</Link>
       </section>
 
       <section>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SearchClient } from "@/components/SearchClient";
-import { getEntries, toSearchDocs } from "@/lib/data";
+import { getSiteDocs } from "@/lib/siteIndex";
 
 export const metadata: Metadata = { title: "全站搜尋" };
 
 export default function SearchPage() {
-  const docs = toSearchDocs(getEntries());
+  const docs = getSiteDocs();
   return (
     <>
       <h1 className="mb-4 text-3xl font-bold">全站搜尋</h1>
