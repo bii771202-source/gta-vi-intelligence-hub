@@ -12,15 +12,22 @@ export interface InboxItem {
   publishedAt: string | null;
   retrievedAt: string;
   sourceId?: string;
+  summary?: string;
+  content?: string;
   note?: string;
 }
 
 function readInbox(): InboxItem[] {
   if (!fs.existsSync(INBOX)) return [];
-  return fs
-    .readdirSync(INBOX)
-    .filter((n) => n.endsWith(".json"))
-    .map((n) => JSON.parse(fs.readFileSync(path.join(INBOX, n), "utf8")) as InboxItem);
+  const items: InboxItem[] = [];
+  for (const name of fs.readdirSync(INBOX).filter((n) => n.endsWith(".json"))) {
+    try {
+      items.push(JSON.parse(fs.readFileSync(path.join(INBOX, name), "utf8")) as InboxItem);
+    } catch {
+      console.warn(`忽略損壞的 Inbox 檔案：${name}`);
+    }
+  }
+  return items;
 }
 
 /** 回傳重複原因；沒有重複則回傳 null。 */

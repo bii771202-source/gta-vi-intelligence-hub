@@ -28,7 +28,9 @@ export interface FeedImportResult {
   error?: string;
 }
 
-const GTA_TITLE = /gta\s*(vi|6)\b|grand theft auto\s+(vi|6)\b/i;
+const GTA_MENTION = /\bgta\s*(?:vi|6)\b|\bgrand theft auto\s+(?:vi|6)\b/i;
+const GUIDE_INTENT = /\b(?:guide|walkthrough|tips|tricks|how to|locations?|collectibles?|map|secrets?|unlock(?:ing)?|missions?|strateg(?:y|ies)|gameplay)\b|攻略|技巧|教學|任務解法|任務攻略|地圖|位置|收集品|彩蛋|解鎖|玩法/i;
+const EXCLUDED_NEWS = /\b(?:updates?|patch(?:es)?|patch notes|version|release(?: date)?|launch(?: date)?|delay(?:ed)?|postponed|pre[- ]?orders?|prices?|pricing|official announcements?|stock|shares|earnings|industry news)\b|更新|改版|版本更新|補丁|上市|發售|延期|預購|價格|官方公告|股價|財報|產業新聞/i;
 
 const MAX_ITEMS_PER_FEED = 500;
 const MAX_TITLE_LENGTH = 300;
@@ -95,8 +97,16 @@ export async function runFeedImport(
 
       for (const item of items) {
         if (item.title.length > MAX_TITLE_LENGTH) continue;
-        if (!GTA_TITLE.test(item.title)) continue;
+        const candidateText = [item.title, item.summary, item.content]
+          .filter(Boolean)
+          .join(" ");
+        if (!GTA_MENTION.test(candidateText)) continue;
+        if (EXCLUDED_NEWS.test(item.title) && !GUIDE_INTENT.test(item.title)) continue;
+        if (!GUIDE_INTENT.test(candidateText)) continue;
         if (!isHttpUrl(item.url)) continue;
+        const feedHost = new URL(feed.url).hostname.replace(/^www\./i, "");
+        const itemHost = new URL(item.url).hostname.replace(/^www\./i, "");
+        if (itemHost !== feedHost && !itemHost.endsWith(`.${feedHost}`)) continue;
         if (dependencies.findDuplicate(item.url, item.title)) continue;
 
         dependencies.saveToInbox({
@@ -106,6 +116,8 @@ export async function runFeedImport(
           publishedAt: item.publishedAt,
           retrievedAt: dependencies.today(),
           sourceId: feed.sourceId!,
+          ...(item.summary ? { summary: item.summary } : {}),
+          ...(item.content ? { content: item.content } : {}),
         });
 
         added++;

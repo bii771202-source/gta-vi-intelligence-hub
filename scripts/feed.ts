@@ -1,10 +1,12 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 
-/** 精簡的 RSS 2.0 / Atom 解析，只取標題、連結、日期。 */
+/** 解析 RSS 2.0 / Atom 的標題、連結、日期、摘要與文章內容。 */
 export interface FeedItem {
   title: string;
   url: string;
   publishedAt: string | null;
+  summary?: string;
+  content?: string;
 }
 
 type XmlRecord = Record<string, unknown>;
@@ -53,6 +55,24 @@ function readText(value: unknown): string {
   }
 
   return "";
+}
+
+function readContent(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value).trim();
+  }
+
+  const record = asRecord(value);
+  if (!record) return "";
+
+  const text = readText(value);
+  if (text) return text;
+
+  return "";
+}
+
+function limitText(value: string, maxLength: number): string {
+  return value.slice(0, maxLength);
 }
 
 function isHttpUrl(value: string): boolean {
@@ -145,15 +165,20 @@ export function parseFeed(xml: string): FeedItem[] {
     );
 
     const time = rawDate ? Date.parse(rawDate) : Number.NaN;
+    const summary = readContent(item.description ?? item.summary);
+    const content = readContent(
+      item["content:encoded"] ?? item.content ?? item.description ?? item.summary,
+    );
 
     if (!title || !isHttpUrl(url)) return [];
-
     return [{
       title,
       url,
       publishedAt: Number.isNaN(time)
         ? null
         : new Date(time).toISOString().slice(0, 10),
+      ...(summary ? { summary: limitText(summary, 3000) } : {}),
+      ...(content ? { content: limitText(content, 10000) } : {}),
     }];
   });
 }

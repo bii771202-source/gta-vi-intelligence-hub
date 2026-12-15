@@ -132,6 +132,28 @@ test("RSS 匯入：成功時保存正確 sourceId", async () => {
   assert.equal(saved[0]?.url, "https://example.test/gta6");
 });
 
+test("RSS 匯入：摘要與文章內容會保存至 Inbox", async () => {
+  const saved: import("../scripts/lib.ts").InboxItem[] = [];
+  const feeds: FeedConfig[] = [
+    { name: "Test Feed", sourceId: "valid-source", url: "https://example.test/feed", language: "en", enabled: true },
+  ];
+
+  await runFeedImport(feeds, new Set(["valid-source"]), {
+    fetchFeed: async () => ({
+      ok: true,
+      status: 200,
+      text: async () => `<rss><item><title>GTA 6 Test Guide</title><link>https://example.test/guide</link><description>攻略摘要</description><content:encoded><![CDATA[完整攻略內容]]></content:encoded></item></rss>`,
+    }),
+    findDuplicate: () => false,
+    saveToInbox: (item) => saved.push(item),
+    today: () => "2026-12-14",
+  });
+
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0]?.summary, "攻略摘要");
+  assert.equal(saved[0]?.content, "完整攻略內容");
+});
+
 test("RSS 匯入：HTTP 失敗時不保存資料", async () => {
   const saved: import("../scripts/lib.ts").InboxItem[] = [];
 
@@ -417,8 +439,34 @@ test("RSS 匯入：正確辨識 GTA VI 與 GTA 6 標題", async () => {
     },
   );
 
-  assert.equal(results[0]?.added, 5);
-  assert.deepEqual(savedTitles, titles.slice(0, 5));
+  assert.equal(results[0]?.added, 2);
+  assert.deepEqual(savedTitles, [
+    "GTA VI guide",
+    "Grand Theft Auto VI guide",
+  ]);
+});
+
+test("RSS 匯入：標題未提 GTA 6 但內文是攻略仍收錄，更新新聞排除", async () => {
+  const saved: string[] = [];
+  const xml = `<rss><channel>
+    <item><title>Hidden Secrets and Locations Guide</title><link>https://example.test/guide</link><description>GTA 6攻略：隱藏地點與收集品位置</description></item>
+    <item><title>Gaming Industry Update</title><link>https://example.test/update</link><description>GTA 6 latest update and patch notes</description></item>
+    <item><title>GTA 6 Money Making Guide</title><link>https://example.test/money-guide</link><description>攻略介紹賺錢方法，也提到 latest update and patch notes。</description></item>
+  </channel></rss>`;
+
+  const results = await runFeedImport(
+    [{ name: "Content Feed", sourceId: "valid-source", url: "https://example.test/feed", language: "en", enabled: true }],
+    new Set(["valid-source"]),
+    {
+      fetchFeed: async () => ({ ok: true, status: 200, text: async () => xml }),
+      findDuplicate: () => false,
+      saveToInbox: (item) => { saved.push(item.titleOriginal); },
+      today: () => "2026-12-15",
+    },
+  );
+
+  assert.equal(results[0]?.added, 2);
+  assert.deepEqual(saved, ["Hidden Secrets and Locations Guide", "GTA 6 Money Making Guide"]);
 });
 
 test("RSS 匯入：重複文章不得再次寫入 Inbox", async () => {
@@ -450,4 +498,45 @@ test("RSS 匯入：重複文章不得再次寫入 Inbox", async () => {
 
   assert.equal(results[0]?.added, 0);
   assert.equal(saveCount, 0);
+});
+
+test("RSS 匯入：拒絕非 Feed 來源網域的文章 URL", async () => {
+  const saved: import("../scripts/lib.ts").InboxItem[] = [];
+  const results = await runFeedImport(
+    [{
+      name: "Domain Test Feed",
+      sourceId: "valid-source",
+      url: "https://example.test/feed",
+      language: "en",
+      enabled: true,
+    }],
+    new Set(["valid-source"]),
+    {
+      fetchFeed: async () => ({
+        ok: true,
+        status: 200,
+        text: async () =>
+          '<rss><channel><item><title>GTA 6 guide valid</title><link>https://example.test/news</link></item><item><title>GTA 6 guide external</title><link>https://other.test/news</link></item></channel></rss>',
+      }),
+      findDuplicate: () => false,
+      saveToInbox: (item) => saved.push(item),
+      today: () => "2026-12-15",
+    },
+  );
+  assert.equal(results[0]?.added, 1);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0]?.url, "https://example.test/news");
+});
+
+test("解析 RSS 與 Atom 的摘要及文章內容", () => {
+  const rss = `<rss><channel><item><title>GTA 6 Guide</title><link>https://a.test/1</link><description>攻略摘要</description><content:encoded><![CDATA[完整攻略內容]]></content:encoded></item></channel></rss>`;
+  const atom = `<feed><entry><title>GTA 6 Tips</title><link href="https://a.test/2"/><summary>Atom 摘要</summary><content>Atom 文章內容</content></entry></feed>`;
+
+  const rssItem = parseFeed(rss)[0];
+  const atomItem = parseFeed(atom)[0];
+
+  assert.equal(rssItem?.summary, "攻略摘要");
+  assert.equal(rssItem?.content, "完整攻略內容");
+  assert.equal(atomItem?.summary, "Atom 摘要");
+  assert.equal(atomItem?.content, "Atom 文章內容");
 });
