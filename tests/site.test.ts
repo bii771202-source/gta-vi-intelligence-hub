@@ -26,24 +26,22 @@ const approved = approve(draft);
 const docs = buildSiteDocs(entries, [approved]);
 const hrefs = (query: string) => searchDocs(docs, query).map((d) => d.href);
 
-test("不存在的 refs ID 必須失敗，草稿也一樣", () => {
-  for (const guide of [draft, approved]) {
-    const broken = { ...guide, refs: [sample.id, "no-such-entry"] };
-    assert.throws(() => selectPublicGuides([broken], entries), /no-such-entry/);
-    assert.throws(() => buildSiteDocs(entries, [broken]), /no-such-entry/);
-  }
+test("不存在的 refs ID 會自動隔離，不影響其他攻略", () => {
+  const broken = { ...draft, refs: [sample.id, "no-such-entry"] };
+  assert.deepEqual(selectPublicGuides([broken], entries), []);
+  assert.ok(!buildSiteDocs(entries, [broken]).some((d) => d.type === "guide"));
 });
 
-test("未核准攻略不得進入公開清單與索引", () => {
-  assert.deepEqual(selectPublicGuides([draft], entries), []);
-  assert.ok(!buildSiteDocs(entries, [draft]).some((d) => d.type === "guide"));
+test("有效引用的攻略不需人工核准即可自動公開", () => {
+  assert.equal(selectPublicGuides([draft], entries).length, 1);
+  assert.ok(buildSiteDocs(entries, [draft]).some((d) => d.type === "guide"));
   assert.equal(selectPublicGuides([approved], entries).length, 1);
 });
 
-test("核准後修改正文必須失效", () => {
+test("內容 hash 仍可偵測修改，但不再阻擋自動發布", () => {
   const edited = { ...approved, body: `${approved.body}多一句。` };
   assert.throws(() => isApproved(edited), /內容在核准後已變動/);
-  assert.throws(() => buildSiteDocs(entries, [edited]), /內容在核准後已變動/);
+  assert.ok(buildSiteDocs(entries, [edited]).some((d) => d.type === "guide"));
 });
 
 test("核准後修改檔名或任一重要欄位必須失效", () => {
@@ -120,9 +118,9 @@ test("D 級與 unverified 可公開；X 級、pending、過期資料不得公開
         entry.id,
       );
     } else {
-      assert.throws(
-        () => selectPublicGuides([guide], [...entries, entry]),
-        /不可公開/,
+      assert.deepEqual(
+        selectPublicGuides([guide], [...entries, entry]),
+        [],
         entry.id,
       );
     }

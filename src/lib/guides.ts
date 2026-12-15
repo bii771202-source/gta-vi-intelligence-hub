@@ -65,8 +65,18 @@ export function assertGuideRefs(guides: Guide[], entries: Entry[]): void {
 }
 
 export function selectPublicGuides(guides: Guide[], entries: Entry[]): Guide[] {
-  assertGuideRefs(guides, entries);
-  return guides.filter(isApproved);
+  const publishable = new Set(
+    entries
+      .filter((entry) => publishBlocker(toPublishInput(entry)) === null)
+      .map((entry) => entry.id),
+  );
+
+  // 自動發布有有效情報引用的攻略；空引用或含不可公開引用者自動隔離。
+  return guides.filter(
+    (guide) =>
+      guide.refs.length > 0 &&
+      guide.refs.every((ref) => publishable.has(ref)),
+  );
 }
 
 export function getPublicGuides(): Guide[] {

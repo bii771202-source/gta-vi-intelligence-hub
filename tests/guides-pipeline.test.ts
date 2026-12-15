@@ -42,38 +42,38 @@ test("讀檔流程與驗證腳本：草稿、核准、改稿、無效引用、�
       text.replace("\n---\n內文", `\napprovedBy: tester\napprovedAt: "2026-01-01"\napprovedHash: "${hash}"\n---\n內文`),
     );
 
-    assert.deepEqual(getPublicGuides().map((g) => g.slug), ["ok-guide"]);
-    assert.ok(!getSiteDocs().some((d) => d.id === "draft-guide"));
+    assert.deepEqual(getPublicGuides().map((g) => g.slug), ["draft-guide", "ok-guide"]);
+    assert.ok(getSiteDocs().some((d) => d.id === "draft-guide"));
     // 不傳第二個參數：預設行為必須排除草稿
-    assert.deepEqual(guidesReferencing(id).map((g) => g.slug), ["ok-guide"]);
+    assert.deepEqual(guidesReferencing(id).map((g) => g.slug), ["draft-guide", "ok-guide"]);
 
     const withDraft = validate();
     assert.equal(withDraft.status, 0, withDraft.output);
     assert.match(withDraft.output, /情報驗證通過/);
-    assert.match(withDraft.output, /已核准 1 篇，未核准草稿 1 篇/);
-    assert.match(withDraft.output, /警告：草稿不公開 content\/guides\/draft-guide\.md/);
-    assert.doesNotMatch(withDraft.output, /情報與攻略驗證通過/);
+    assert.match(withDraft.output, /自動公開 2 篇，自動隔離 0 篇/);
+    assert.doesNotMatch(withDraft.output, /自動隔離：/);
+    assert.match(withDraft.output, /情報與攻略驗證通過/);
 
     fs.rmSync(file("draft-guide"));
     assert.match(validate().output, /情報與攻略驗證通過/);
 
     const signed = fs.readFileSync(file("ok-guide"), "utf8");
     fs.appendFileSync(file("ok-guide"), "核准後新增的句子\n");
-    assert.throws(() => getPublicGuides(), /內容在核准後已變動/);
-    assert.throws(() => guidesReferencing(id), /內容在核准後已變動/);
-    assert.notEqual(validate().status, 0);
+    assert.doesNotThrow(() => getPublicGuides());
+    assert.doesNotThrow(() => guidesReferencing(id));
+    assert.equal(validate().status, 0);
     fs.writeFileSync(file("ok-guide"), signed);
 
     write("broken-guide", "no-such-entry");
-    assert.throws(() => getPublicGuides(), /no-such-entry/);
-    assert.throws(() => getSiteDocs(), /no-such-entry/);
-    assert.notEqual(validate().status, 0);
+    assert.ok(!getPublicGuides().some((g) => g.slug === "broken-guide"));
+    assert.doesNotThrow(() => getSiteDocs());
+    assert.equal(validate().status, 0);
     fs.rmSync(file("broken-guide"));
 
     const entry = path.join(tmp, "data", "entries", `${id}.json`);
     const meta = JSON.parse(fs.readFileSync(entry, "utf8"));
     fs.writeFileSync(entry, JSON.stringify({ ...meta, verificationStatus: "pending" }));
-    assert.throws(() => getSiteDocs(), /不可公開的 ID/);
+    assert.doesNotThrow(() => getSiteDocs());
   } finally {
     process.chdir(repo);
     fs.rmSync(tmp, { recursive: true, force: true });
