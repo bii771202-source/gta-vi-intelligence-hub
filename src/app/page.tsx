@@ -4,14 +4,14 @@ import { GradeBadge } from "@/components/GradeBadge";
 import { ResultList } from "@/components/ResultList";
 import { SearchForm } from "@/components/SearchForm";
 import { visibleCategories } from "@/lib/categories";
-import { getEntries } from "@/lib/data";
+import { getPublicEntries } from "@/lib/data";
 import { getPublicGuides } from "@/lib/guides";
 import { GRADE_INFO } from "@/lib/grades";
 import { getSiteDocs, latestUpdates } from "@/lib/siteIndex";
 import { PUBLISHED_GRADES } from "@/lib/types";
 
 export default function Home() {
-  const entries = getEntries();
+  const entries = getPublicEntries();
   const featured = entries.filter((e) => e.featured);
   const guides = getPublicGuides();
   const latest = latestUpdates(getSiteDocs(), 5);

@@ -1,7 +1,22 @@
 [
   {
-    "name": "範例（請換成確認過條款的 RSS / Atom 網址）",
-    "url": "https://example.com/feed.xml",
+    "name": "MMO Culture",
+    "sourceId": "mmoculture",
+    "url": "https://mmoculture.com/feed/",
+    "language": "en",
+    "enabled": false
+  },
+  {
+    "name": "Tech4Gamers",
+    "sourceId": "tech4gamers",
+    "url": "https://tech4gamers.com/feed/",
+    "language": "en",
+    "enabled": false
+  },
+  {
+    "name": "Game Rant",
+    "sourceId": "gamerant",
+    "url": "https://gamerant.com/feed/gaming/",
     "language": "en",
     "enabled": false
   }

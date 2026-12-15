@@ -3,7 +3,9 @@
     "id": "rockstar",
     "name": "Rockstar Games",
     "kind": "official",
-    "homepage": "https://www.rockstargames.com/"
+    "homepage": "https://www.rockstargames.com/",
+    "verificationEligible": true,
+    "independenceGroup": "rockstar"
   },
   {
     "id": "nag",

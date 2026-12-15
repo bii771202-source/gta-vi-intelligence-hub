@@ -19,6 +19,7 @@ export interface SiteDoc extends SearchDoc {
   href: string;
   verification: string;
   updatedAt: string;
+  warnings?: string[];
 }
 
 const fold = (s: string) => s.normalize("NFKC").toLowerCase();

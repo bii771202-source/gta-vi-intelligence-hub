@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryList } from "@/components/EntryList";
 import { Markdown } from "@/components/Markdown";
-import { getEntries } from "@/lib/data";
+import { getPublicEntries } from "@/lib/data";
 import { getPublicGuides } from "@/lib/guides";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -24,7 +24,7 @@ export default async function GuidePage({ params }: Props) {
   const { slug } = await params;
   const guide = getPublicGuides().find((g) => g.slug === slug);
   if (!guide) notFound();
-  const refs = getEntries().filter((e) => guide.refs.includes(e.id));
+  const refs = getPublicEntries().filter((e) => guide.refs.includes(e.id));
 
   return (
     <article className="max-w-3xl">

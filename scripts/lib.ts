@@ -11,6 +11,7 @@ export interface InboxItem {
   language: string;
   publishedAt: string | null;
   retrievedAt: string;
+  sourceId?: string;
   note?: string;
 }
 

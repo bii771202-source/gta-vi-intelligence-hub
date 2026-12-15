@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GradeBadge } from "./GradeBadge";
+import { getPublishWarnings } from "@/lib/publish";
 import type { Entry } from "@/lib/types";
 
 export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string }) {
@@ -22,6 +23,15 @@ export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string
             <span className="min-w-0">
               <span className="block font-bold group-hover:text-signal">{e.titleZh}</span>
               <span className="line-clamp-2 text-sm text-muted">{e.summaryZh}</span>
+              {getPublishWarnings(e).length > 0 && (
+                <span className="mt-2 flex flex-wrap gap-2">
+                  {getPublishWarnings(e).map((warning) => (
+                    <span key={warning} className="border border-flare px-2 py-1 text-xs text-flare">
+                      {warning}
+                    </span>
+                  ))}
+                </span>
+              )}
               <span className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
                 <span>
                   {e.sources[0]!.sourceName}

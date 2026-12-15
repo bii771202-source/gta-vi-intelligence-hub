@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryList } from "@/components/EntryList";
 import { visibleCategories } from "@/lib/categories";
-import { getEntries } from "@/lib/data";
+import { getPublicEntries } from "@/lib/data";
 import { getPublicGuides } from "@/lib/guides";
 import { CATEGORIES } from "@/lib/types";
 
@@ -11,7 +11,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export const dynamicParams = false;
 export const generateStaticParams = () =>
-  visibleCategories([...getEntries(), ...getPublicGuides()]).map((c) => ({ slug: c.slug }));
+  visibleCategories([...getPublicEntries(), ...getPublicGuides()]).map((c) => ({ slug: c.slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -23,7 +23,7 @@ export default async function CategoryPage({ params }: Props) {
   const category = CATEGORIES.find((c) => c.slug === slug);
   if (!category) notFound();
 
-  const entries = getEntries().filter((e) => e.category === slug);
+  const entries = getPublicEntries().filter((e) => e.category === slug);
   const guides = getPublicGuides().filter((g) => g.category === slug);
 
   return (

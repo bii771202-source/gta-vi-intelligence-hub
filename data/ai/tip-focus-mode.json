@@ -1,7 +1,57 @@
 {
   "id": "tip-focus-mode",
   "titleZh": "按下雙搖桿啟動 Focus 模式",
-  "summaryZh": "同時按下左右搖桿可啟動 Focus，放慢時間並以顏色標示可互動物品、戰利品與威脅。MMO Culture 作者認為，Focus 在戰鬥外也是很好的偵查工具。",
+  "summaryZh": "同時按下左右搖桿可啟動 Focus；戰鬥中會放慢時間並標示敵人身體部位，戰鬥外則可協助發現附近警察、搶劫場景中的戰利品與興趣點，也能追查環境中的異常聲音。以上內容目前依據 MMO Culture 文章整理，尚未由本站獨立實測。",
   "generatedBy": "Claude（AI 依來源改寫）",
-  "generatedAt": "2026-12-10"
+  "generatedAt": "2026-12-10",
+  "claims": [
+    {
+      "id": "focus-activation",
+      "text": "同時按下左右搖桿可啟動 Focus 模式。",
+      "sourceRefs": [
+        "mmoculture-focus-guide-2026"
+      ],
+      "contentNature": "factual_claim"
+    },
+    {
+      "id": "focus-combat-slowdown",
+      "text": "戰鬥中啟動 Focus 模式會使時間放慢。",
+      "sourceRefs": [
+        "mmoculture-focus-guide-2026"
+      ],
+      "contentNature": "factual_claim"
+    },
+    {
+      "id": "focus-enemy-hit-zones",
+      "text": "戰鬥中 Focus 會標示敵人的身體部位；紅色代表致命射擊部位，黃色代表使敵人失去行動能力的射擊部位。",
+      "sourceRefs": [
+        "mmoculture-focus-guide-2026"
+      ],
+      "contentNature": "factual_claim"
+    },
+    {
+      "id": "focus-outside-combat-police",
+      "text": "戰鬥外使用 Focus，可以發現小地圖上不再顯示、但位於附近的警察。",
+      "sourceRefs": [
+        "mmoculture-focus-guide-2026"
+      ],
+      "contentNature": "factual_claim"
+    },
+    {
+      "id": "focus-robbery-loot-points",
+      "text": "在搶劫場景中，Focus 可以標示附近的戰利品與興趣點。",
+      "sourceRefs": [
+        "mmoculture-focus-guide-2026"
+      ],
+      "contentNature": "factual_claim"
+    },
+    {
+      "id": "focus-trace-sounds",
+      "text": "Focus 可以協助追查環境中的異常聲音，這些聲音可能引導玩家發現未標記事件或支線活動。",
+      "sourceRefs": [
+        "mmoculture-focus-guide-2026"
+      ],
+      "contentNature": "factual_claim"
+    }
+  ]
 }

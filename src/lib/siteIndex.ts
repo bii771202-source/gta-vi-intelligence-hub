@@ -1,8 +1,8 @@
 /** 只在建置時執行：把已通過發布檢查的情報與攻略整理成搜尋、最新更新與關聯資料。 */
 import { marked, type Token, type Tokens } from "marked";
-import { getEntries } from "./data.ts";
+import { getEntries, toPublishInput } from "./data.ts";
 import { getPublicGuides, readGuides, selectPublicGuides } from "./guides.ts";
-import { publishBlocker } from "./publish.ts";
+import { getPublishWarnings, publishBlocker } from "./publish.ts";
 import type { SiteDoc } from "./search.ts";
 import { VERIFICATION_LABEL, type Entry, type Guide } from "./types.ts";
 
@@ -36,7 +36,7 @@ export function guideVerification(guide: Guide, entries: Entry[]): string {
 
 export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[] {
   // 讀檔層已經擋過一次；索引是公開輸出，這裡再檢查一次。
-  const entries = allEntries.filter((e) => publishBlocker(e) === null);
+  const entries = allEntries.filter((e) => publishBlocker(toPublishInput(e)) === null);
   const guides: SiteDoc[] = selectPublicGuides(allGuides, entries).map((g) => ({
     type: "guide",
     id: g.slug,
@@ -62,6 +62,7 @@ export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[
     grade: e.credibility,
     verification: verificationOf(e),
     updatedAt: e.updatedAt,
+    warnings: getPublishWarnings(e),
   }));
   return [...guides, ...intel];
 }
