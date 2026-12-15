@@ -2,26 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GradeBadge } from "@/components/GradeBadge";
-import { getEntries } from "@/lib/data";
+import { getPublicEntries } from "@/lib/data";
+import { getPublishWarnings } from "@/lib/publish";
 import { guidesReferencing } from "@/lib/siteIndex";
-import { CATEGORIES, READ_LIMIT_LABEL, RELATION_LABEL, VERIFICATION_LABEL } from "@/lib/types";
+import { CATEGORIES, READ_LIMIT_LABEL, READ_STATUS_LABEL, RELATION_LABEL, VERIFICATION_LABEL } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => getEntries().map((e) => ({ id: e.id }));
+export const generateStaticParams = () => getPublicEntries().map((e) => ({ id: e.id }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const entry = getEntries().find((e) => e.id === id);
+  const entry = getPublicEntries().find((e) => e.id === id);
   return { title: entry?.titleZh, description: entry?.summaryZh };
 }
 
 export default async function IntelPage({ params }: Props) {
   const { id } = await params;
-  const e = getEntries().find((x) => x.id === id);
+  const e = getPublicEntries().find((x) => x.id === id);
   if (!e) notFound();
   const category = CATEGORIES.find((c) => c.slug === e.category)!;
+  const warnings = getPublishWarnings(e);
 
   const guides = guidesReferencing(e.id);
 
@@ -40,6 +42,15 @@ export default async function IntelPage({ params }: Props) {
       <h1 className="text-3xl font-bold">{e.titleZh}</h1>
       <div className="border border-line bg-panel p-4">
         <GradeBadge grade={e.credibility} withLabel />
+        {warnings.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="內容警示">
+            {warnings.map((warning) => (
+              <li key={warning} className="border border-flare px-2 py-1 text-xs text-flare">
+                {warning}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="mt-2 text-sm text-muted">{e.credibilityReason}</p>
         <p className="mt-3 border-t border-line pt-3 text-sm">
           查證狀態：<strong>{e.verificationStatus ? VERIFICATION_LABEL[e.verificationStatus] : "未設定"}</strong>
@@ -49,7 +60,120 @@ export default async function IntelPage({ params }: Props) {
           <p className="mt-1 text-sm text-flare">有來源僅讀到部分內容，詳見下方原始來源。</p>
         )}
       </div>
+      {(e.category === "main-missions" ||
+        e.category === "side-missions" ||
+        e.category === "easter-eggs") && (
+        <p className="text-sm text-muted">
+          章節：<strong>{e.chapter || "未標示"}</strong>
+        </p>
+      )}
       <p className="whitespace-pre-line">{e.summaryZh}</p>
+      {e.verifiedClaims.length > 0 && (
+        <section aria-labelledby="claims-heading">
+          <h2 id="claims-heading" className="mb-3 text-xl font-bold">
+            逐項主張查證
+          </h2>
+          <ol className="space-y-4">
+            {e.verifiedClaims.map((claim) => {
+              const supportingSources = e.sources.filter(
+                (source) =>
+                  claim.sourceRefs.includes(source.sourceRef ?? ""),
+              );
+              const matchedRefs = new Set(
+                supportingSources.map((source) => source.sourceRef),
+              );
+              const unmatchedRefs = claim.sourceRefs.filter(
+                (sourceRef) => !matchedRefs.has(sourceRef),
+              );
+
+              return (
+                <li
+                  key={claim.id}
+                  className="border border-line bg-panel p-4"
+                >
+                  <p className="whitespace-pre-line">{claim.text}</p>
+                  <p className="mt-2 text-sm">
+                    查證狀態：
+                    <strong>
+                      {VERIFICATION_LABEL[claim.verificationStatus]}
+                    </strong>
+                  </p>
+                  {claim.verificationStatus === "partially_verified" && (
+                    <p className="mt-2 text-sm text-flare">
+                      此主張僅部分核實，請參考下方引用來源。
+                    </p>
+                  )}
+                  {claim.verificationStatus === "unverified" && (
+                    <p className="mt-2 text-sm text-flare">
+                      此主張尚未獲得可靠證實，請勿視為已確認事實。
+                    </p>
+                  )}
+                  <div className="mt-2 text-sm text-muted">
+                    <span>引用來源：</span>
+                    {supportingSources.length > 0 ? (
+                      <ul className="mt-1 list-disc pl-5">
+                        {supportingSources.map((source) => (
+                          <li key={source.sourceRef}>
+                            <a
+                              href={source.url}
+                              target="_blank"
+                              rel="noopener noreferrer nofollow"
+                              className="text-signal underline"
+                            >
+                              {source.titleOriginal}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span>沒有可匹配的來源</span>
+                    )}
+                    {unmatchedRefs.length > 0 && (
+                      <p className="mt-1 text-flare">
+                        找不到對應來源：{unmatchedRefs.join("、")}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+      {e.ai.steps && e.ai.steps.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl font-bold">攻略步驟</h2>
+          <ol className="list-decimal space-y-4 pl-6">
+            {e.ai.steps.map((step, index) => {
+              const supportingSources = e.sources.filter(
+                (source) => step.sourceIds.includes(source.sourceRef ?? ""),
+              );
+              return (
+                <li key={`${e.id}-step-${index}`} className="space-y-1">
+                  <h3 className="font-bold">{step.title}</h3>
+                  <p className="whitespace-pre-line">{step.description}</p>
+                  <p className="text-xs text-muted">
+                    步驟來源：
+                    {supportingSources.map((source, sourceIndex) => (
+                      <span key={source.sourceRef}>
+                        {sourceIndex > 0 ? "、" : ""}
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="text-signal underline"
+                        >
+                          {source.titleOriginal}
+                        </a>
+                      </span>
+                    ))}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
       {!e.human && <p className="text-sm text-muted">以上中文內容由 AI 依來源改寫，尚未經人工審核。請以原始來源為準。</p>}
 
       {guides.length > 0 && (
@@ -75,6 +199,10 @@ export default async function IntelPage({ params }: Props) {
               <span className="block text-sm text-muted">
                 {s.relation && `${RELATION_LABEL[s.relation]}｜`}
                 {s.sourceName}，查閱於 {s.retrievedAt}
+                {"｜讀取狀態：" + (s.readStatus ? READ_STATUS_LABEL[s.readStatus] : "未記錄")}
+                {s.platform ? `｜平台：${s.platform}` : ""}
+                {s.creator ? `｜創作者：${s.creator}` : ""}
+                {s.sourceRef ? `｜來源識別碼：${s.sourceRef}` : ""}
               </span>
               {s.readLimit && <span className="block text-sm text-flare">{READ_LIMIT_LABEL[s.readLimit]}</span>}
             </li>

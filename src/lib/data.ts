@@ -5,7 +5,7 @@ import matter from "gray-matter";
 import type { z } from "zod";
 import { aiSchema, entrySchema, humanSchema, rawSchema, sourceSchema, type Entry, type Source } from "./types.ts";
 import type { SearchDoc } from "./search.ts";
-import { publishBlocker } from "./publish.ts";
+import { getClaimVerificationStatus, getClaimsVerificationStatus, hasReadableDirectSourceEvidence, hasVerifiedSourceEvidence, publishBlocker } from "./publish.ts";
 
 const ROOT = process.cwd();
 
@@ -57,24 +57,45 @@ export function getEntries(): Entry[] {
       const merged = raw.sources.map((s) => {
         const source = sources.get(s.sourceId);
         if (!source) throw new Error(`${meta.id}: 未登錄的來源 ${s.sourceId}`);
-        return { ...s, sourceName: source.name };
+        return {
+          ...s,
+          sourceName: source.name,
+          sourceKind: source.kind,
+          verificationEligible: source.verificationEligible,
+          independenceGroup: source.independenceGroup,
+        };
       });
+      const verifiedClaims = (ai.claims ?? []).map((claim) => ({
+        ...claim,
+        verificationStatus: getClaimVerificationStatus(claim, merged),
+      }));
       const credibility = human?.credibility ?? meta.credibility;
-      const direct = raw.sources.filter((s) => !s.relation);
-      if (credibility === "S" && !direct.some((s) => sources.get(s.sourceId)?.kind === "official")) {
-        throw new Error(`${meta.id}: S 級必須有官方來源`);
-      }
-      const blocker = publishBlocker({ ...meta, credibility });
-      if (blocker) throw new Error(`${meta.id}: ${blocker}（請移出 data/）`);
-      if (credibility === "B" && new Set(direct.map((s) => s.sourceId)).size < 2) {
-        throw new Error(`${meta.id}: B 級至少需要兩個不同來源`);
-      }
+      const hasReadableEvidence = hasReadableDirectSourceEvidence({
+        sources: merged,
+      });
+      const hasVerifiedEvidence = hasVerifiedSourceEvidence({
+        contentNature: meta.contentNature,
+        sources: merged,
+      });
+      const legacyVerificationStatus =
+        (meta.verificationStatus === "verified" && !hasVerifiedEvidence) ||
+        (meta.verificationStatus === "partially_verified" &&
+          !hasReadableEvidence)
+          ? "unverified"
+          : meta.verificationStatus;
+
+      const verificationStatus =
+        ai.claims && ai.claims.length > 0
+          ? getClaimsVerificationStatus(ai.claims, merged)
+          : legacyVerificationStatus;
       return {
         ...meta,
         credibility,
+        verificationStatus,
         titleZh: human?.titleZh ?? ai.titleZh,
         summaryZh: human?.summaryZh ?? ai.summaryZh,
         humanReviewed: human !== null,
+        verifiedClaims,
         sources: merged,
         publishedAt: raw.sources[0]!.publishedAt,
         raw,
@@ -83,6 +104,19 @@ export function getEntries(): Entry[] {
       };
     })
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || a.id.localeCompare(b.id));
+}
+
+/** 只回傳符合公開政策的資料；原始資料仍由 getEntries() 完整驗證與保留。 */
+export function toPublishInput(entry: Entry) {
+  return {
+    ...entry,
+    steps: entry.ai.steps,
+    sources: entry.sources,
+  };
+}
+
+export function getPublicEntries(): Entry[] {
+  return getEntries().filter((entry) => publishBlocker(toPublishInput(entry)) === null);
 }
 
 export function toSearchDocs(entries: Entry[]): SearchDoc[] {

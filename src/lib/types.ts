@@ -2,8 +2,40 @@ import { z } from "zod";
 
 export const GRADES = ["S", "A", "B", "C", "D", "X"] as const;
 export type Grade = (typeof GRADES)[number];
-/** 前台只收錄這些等級；D、X 不發布。 */
-export const PUBLISHED_GRADES = ["S", "A", "B", "C"] as const satisfies readonly Grade[];
+/** 前台允許 S、A、B、C、D；X 不作為一般公開內容。 */
+export const PUBLISHED_GRADES = ["S", "A", "B", "C", "D"] as const satisfies readonly Grade[];
+
+/** 內容性質與證據等級、查證進度分開判定。 */
+export const CONTENT_NATURES = [
+  "factual_claim",
+  "community_speculation",
+  "rumor",
+] as const;
+
+export type ContentNature = (typeof CONTENT_NATURES)[number];
+
+export const CONTENT_NATURE_LABEL: Record<ContentNature, string> = {
+  factual_claim: "事實性說法",
+  community_speculation: "社群推測",
+  rumor: "未證實爆料",
+};
+
+/** 來源實際可讀取程度。 */
+export const READ_STATUSES = [
+  "full_content",
+  "partial_content",
+  "metadata_only",
+  "inaccessible",
+] as const;
+
+export type ReadStatus = (typeof READ_STATUSES)[number];
+
+export const READ_STATUS_LABEL: Record<ReadStatus, string> = {
+  full_content: "已讀取可取得的內容",
+  partial_content: "僅讀取部分內容",
+  metadata_only: "僅取得標題或基本資訊",
+  inaccessible: "來源目前無法讀取",
+};
 
 /** 查證進度，與可信度（證據等級）分開。 */
 export const VERIFICATION_STATUSES = ["verified", "partially_verified", "pending", "unverified"] as const;
@@ -33,6 +65,11 @@ export const CATEGORIES = [
   { slug: "side-missions", name: "支線任務", desc: "陌生人事件與可選任務" },
   { slug: "collectibles", name: "收藏品", desc: "可收集物件與位置" },
   { slug: "easter-eggs", name: "隱藏彩蛋", desc: "隱藏地點與致敬橋段" },
+  { slug: "clothing", name: "服裝與穿搭", desc: "服裝、套裝與穿搭取得方式" },
+  { slug: "hairstyles", name: "髮型與造型", desc: "髮型、鬍鬚與外觀造型" },
+  { slug: "businesses", name: "商店與商業設施", desc: "商店、服務設施與商業場所" },
+  { slug: "properties", name: "房產與安全屋", desc: "房產、安全屋與可取得地點" },
+  { slug: "activities", name: "活動與休閒玩法", desc: "競賽、娛樂與其他活動" },
 ] as const;
 
 export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
@@ -51,6 +88,10 @@ export const sourceSchema = z.strictObject({
   name: z.string().min(1),
   kind: z.enum(["official", "media", "community", "wiki"]),
   homepage: z.url(),
+  /** 必須經過來源審核才可設為 true；預設不具核實資格。 */
+  verificationEligible: z.boolean().default(false),
+  /** 同一出版者或關聯媒體集團使用相同群組。 */
+  independenceGroup: id.optional(),
 });
 
 export const rawSchema = z.strictObject({
@@ -59,11 +100,16 @@ export const rawSchema = z.strictObject({
     .array(
       z.strictObject({
         sourceId: id,
+        /** 單篇來源唯一識別碼；舊資料可缺省。 */
+        sourceRef: id.optional(),
         titleOriginal: z.string().min(1),
         url: z.url({ protocol: /^https?$/ }),
         language: z.string().min(2),
         publishedAt: date.nullable(),
         retrievedAt: date,
+        readStatus: z.enum(READ_STATUSES).optional(),
+        platform: z.string().trim().min(1).optional(),
+        creator: z.string().trim().min(1).optional(),
         readLimit: z.enum(Object.keys(READ_LIMIT_LABEL) as (keyof typeof READ_LIMIT_LABEL)[]).optional(),
         relation: z.enum(Object.keys(RELATION_LABEL) as (keyof typeof RELATION_LABEL)[]).optional(),
       }),
@@ -71,12 +117,57 @@ export const rawSchema = z.strictObject({
     .min(1),
 });
 
+/** 單項主張：查證狀態由系統計算，不接受 AI 自行指定。 */
+export const claimSchema = z.strictObject({
+  id,
+  text: z.string().trim().min(1),
+  /** 引用 raw.sources[].sourceRef；空陣列代表目前沒有可用來源。 */
+  sourceRefs: z.array(id).refine(
+    (refs) => new Set(refs).size === refs.length,
+    "同一主張不可重複引用相同來源",
+  ),
+  contentNature: z.enum(CONTENT_NATURES),
+});
+
+/** 一筆新情報至少要有一項主張，且 claim ID 不可重複。 */
+export const claimsSchema = z.array(claimSchema).min(1).superRefine(
+  (claims, ctx) => {
+    const seen = new Set<string>();
+    claims.forEach((claim, index) => {
+      if (seen.has(claim.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "id"],
+          message: `重複的 claim ID：${claim.id}`,
+        });
+      }
+      seen.add(claim.id);
+    });
+  },
+);
+
 export const aiSchema = z.strictObject({
   id,
   titleZh: z.string().min(1),
   summaryZh: z.string().min(1),
+  /** 舊資料可缺省；新 Intake 必須使用 intakeAiSchema。 */
+  claims: claimsSchema.optional(),
+  /** 任務攻略步驟；每一步必須有來源依據，不得由 AI 補造。 */
+  steps: z.array(
+    z.strictObject({
+      title: z.string().trim().min(1),
+      description: z.string().trim().min(1),
+      /** 必須引用 raw.sources[].sourceRef，不可引用媒體 sourceId。 */
+      sourceIds: z.array(id).min(1),
+    }),
+  ).optional(),
   generatedBy: z.string().min(1),
   generatedAt: date,
+});
+
+/** 新 Intake 的 AI 資料必須逐項提供 claims。 */
+export const intakeAiSchema = aiSchema.extend({
+  claims: claimsSchema,
 });
 
 export const entrySchema = z.strictObject({
@@ -87,6 +178,12 @@ export const entrySchema = z.strictObject({
   credibilityReason: z.string().min(1),
   prelaunch: z.boolean(),
   updatedAt: date,
+  /** 任務和彩蛋章節；不明時明確顯示未標示，不允許 AI 推測。 */
+  chapter: z.string().trim().min(1).default("未標示"),
+  /** 非「未標示」章節必須引用 raw.sources[].sourceRef。 */
+  chapterSourceIds: z.array(id).min(1).optional(),
+  /** 內容性質與證據等級、查證進度分開判定。 */
+  contentNature: z.enum(CONTENT_NATURES).default("factual_claim"),
   featured: z.boolean().optional(),
   verificationStatus: z.enum(VERIFICATION_STATUSES).optional(),
   /** 時效狀態，與查證狀態分開：過期不代表曾被證實，未證實也不代表過期。 */
@@ -121,6 +218,12 @@ export type Guide = z.infer<typeof guideSchema> & { slug: string; body: string }
 export type Source = z.infer<typeof sourceSchema>;
 export type Raw = z.infer<typeof rawSchema>;
 export type AiText = z.infer<typeof aiSchema>;
+
+export type ClaimVerificationStatus = Exclude<VerificationStatus, "pending">;
+
+export type VerifiedClaim = NonNullable<AiText["claims"]>[number] & {
+  verificationStatus: ClaimVerificationStatus;
+};
 export type EntryMeta = z.infer<typeof entrySchema>;
 export type Human = z.infer<typeof humanSchema>;
 
@@ -128,7 +231,13 @@ export interface Entry extends EntryMeta {
   titleZh: string;
   summaryZh: string;
   humanReviewed: boolean;
-  sources: (Raw["sources"][number] & { sourceName: string })[];
+  verifiedClaims: VerifiedClaim[];
+  sources: (Raw["sources"][number] & {
+    sourceName: string;
+    sourceKind: Source["kind"];
+    verificationEligible: boolean;
+    independenceGroup?: string;
+  })[];
   publishedAt: string | null;
   raw: Raw;
   ai: AiText;

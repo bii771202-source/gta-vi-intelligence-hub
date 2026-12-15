@@ -7,7 +7,8 @@
       "url": "https://www.nag.co.za/2026/11/23/gta-6-beginners-guide-things-i-wish-i-knew-before-exploring-leonida/",
       "language": "en",
       "publishedAt": "2026-11-23",
-      "retrievedAt": "2026-12-10"
+      "retrievedAt": "2026-12-10",
+      "sourceRef": "nag-focus-guide-2026"
     },
     {
       "sourceId": "mmoculture",
@@ -15,7 +16,9 @@
       "url": "https://mmoculture.com/tips-guides/gta-6-beginners-guide/",
       "language": "en",
       "publishedAt": "2026-11-23",
-      "retrievedAt": "2026-12-10"
+      "retrievedAt": "2026-12-10",
+      "sourceRef": "mmoculture-focus-guide-2026",
+      "readStatus": "full_content"
     }
   ]
 }

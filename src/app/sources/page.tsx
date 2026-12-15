@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { getEntries, getSources } from "@/lib/data";
+import { getPublicEntries, getSources } from "@/lib/data";
 
 export const metadata: Metadata = { title: "來源清單" };
 
 const KIND = { official: "官方", media: "媒體", community: "社群", wiki: "百科" } as const;
 
 export default function SourcesPage() {
-  const entries = getEntries();
+  const entries = getPublicEntries();
   return (
     <>
       <h1 className="mb-4 text-3xl font-bold">來源清單</h1>

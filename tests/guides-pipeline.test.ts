@@ -73,7 +73,7 @@ test("讀檔流程與驗證腳本：草稿、核准、改稿、無效引用、�
     const entry = path.join(tmp, "data", "entries", `${id}.json`);
     const meta = JSON.parse(fs.readFileSync(entry, "utf8"));
     fs.writeFileSync(entry, JSON.stringify({ ...meta, verificationStatus: "pending" }));
-    assert.throws(() => getSiteDocs(), /查證狀態/);
+    assert.throws(() => getSiteDocs(), /不可公開的 ID/);
   } finally {
     process.chdir(repo);
     fs.rmSync(tmp, { recursive: true, force: true });

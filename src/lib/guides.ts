@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { getEntries } from "./data.ts";
+import { getEntries, toPublishInput } from "./data.ts";
 import { publishBlocker } from "./publish.ts";
 import { guideSchema, type Entry, type Guide } from "./types.ts";
 
@@ -56,7 +56,7 @@ export function isApproved(guide: Guide): boolean {
 
 /** 所有攻略（含草稿）引用的 ID 都必須是通過發布檢查的情報。 */
 export function assertGuideRefs(guides: Guide[], entries: Entry[]): void {
-  const publishable = new Set(entries.filter((e) => publishBlocker(e) === null).map((e) => e.id));
+  const publishable = new Set(entries.filter((e) => publishBlocker(toPublishInput(e)) === null).map((e) => e.id));
   const problems = guides.flatMap((g) => {
     const bad = g.refs.filter((ref) => !publishable.has(ref));
     return bad.length ? [`content/guides/${g.slug}.md 引用了不存在或不可公開的 ID：${bad.join(", ")}`] : [];

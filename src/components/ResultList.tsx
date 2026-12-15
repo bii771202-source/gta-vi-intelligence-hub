@@ -17,6 +17,15 @@ export function ResultList({ docs, compact = false }: { docs: SiteDoc[]; compact
             <span className="min-w-0">
               <span className="block font-bold group-hover:text-signal">{d.titleZh}</span>
               {!compact && <span className="line-clamp-3 text-sm text-muted">{d.summaryZh}</span>}
+              {d.type === "intel" && !!d.warnings?.length && (
+                <span className="mt-2 flex flex-wrap gap-2">
+                  {d.warnings.map((warning) => (
+                    <span key={warning} className="border border-flare px-2 py-1 text-xs text-flare">
+                      {warning}
+                    </span>
+                  ))}
+                </span>
+              )}
               <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
                 <span className="text-paper">{d.type === "guide" ? "攻略" : "情報"}</span>
                 <span>{CATEGORIES.find((c) => c.slug === d.category)?.name ?? d.category}</span>

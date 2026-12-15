@@ -89,18 +89,43 @@ test("日期錯誤、空白核准人、錯誤 hash 格式與拼錯欄位必須�
   }
 });
 
-test("不符合 publishBlocker 的情報不得進入搜尋索引，也不能被引用", () => {
+test("D 級與 unverified 可公開；X 級、pending、過期資料不得公開或被引用", () => {
   const blocked: Entry[] = [
-    { ...sample, id: "blocked-d", credibility: "D" },
-    { ...sample, id: "blocked-x", credibility: "X" },
+    { ...sample, id: "blocked-d", credibility: "D", verificationStatus: "unverified" },
+    { ...sample, id: "blocked-x", credibility: "X", verificationStatus: "unverified" },
     { ...sample, id: "blocked-pending", verificationStatus: "pending" },
     { ...sample, id: "blocked-unverified", verificationStatus: "unverified" },
     { ...sample, id: "blocked-expired", expired: { note: "舊" } },
   ];
+
   const ids = buildSiteDocs([...entries, ...blocked], []).map((d) => d.id);
-  assert.deepEqual(ids, entries.map((e) => e.id));
+
+  assert.deepEqual(ids, [
+    ...entries.map((e) => e.id),
+    "blocked-d",
+    "blocked-unverified",
+  ]);
+
   for (const entry of blocked) {
-    assert.throws(() => selectPublicGuides([{ ...draft, refs: [entry.id] }], [...entries, entry]), /不可公開/);
+    const guide = { ...draft, refs: [entry.id] };
+
+    const isPublicByPolicy =
+      !entry.expired &&
+      entry.credibility !== "X" &&
+      (entry.credibility === "D" || entry.verificationStatus === "unverified");
+
+    if (isPublicByPolicy) {
+      assert.doesNotThrow(
+        () => selectPublicGuides([guide], [...entries, entry]),
+        entry.id,
+      );
+    } else {
+      assert.throws(
+        () => selectPublicGuides([guide], [...entries, entry]),
+        /不可公開/,
+        entry.id,
+      );
+    }
   }
 });
 
@@ -118,7 +143,10 @@ test("連結網址不進入內文索引", () => {
 test("攻略不自行給可信度，查證狀態來自引用情報", () => {
   const guide = docs.find((d) => d.type === "guide")!;
   assert.equal(guide.grade, undefined);
-  assert.match(guide.verification, /^引用情報：(已|部分)核實 1 筆$/);
+  assert.match(
+    guide.verification,
+    /^引用情報：(已核實|部分核實|尚未獲得可靠證實) 1 筆$/,
+  );
 });
 
 test("最新更新依日期由新到舊", () => {
@@ -133,6 +161,34 @@ test("情報與攻略的關聯是雙向的", () => {
 
 test("repo 內的實際內容可建立索引", () => {
   assert.equal(getSiteDocs().filter((d) => d.type === "intel").length, entries.length);
+});
+
+test("符合發布條件的任務會進入搜尋索引，且可被攻略引用", () => {
+  const mission: Entry = {
+    ...sample,
+    id: "mission-with-steps",
+    category: "main-missions",
+    chapter: "未標示",
+    sources: [{
+      ...sample.sources[0]!,
+      sourceRef: "mission-source",
+      readStatus: "full_content",
+    }],
+    ai: {
+      ...sample.ai,
+      steps: [{
+        title: "測試任務步驟",
+        description: "依可讀來源整理的測試步驟",
+        sourceIds: ["mission-source"],
+      }],
+    },
+  };
+
+  const missionDocs = buildSiteDocs([...entries, mission], []);
+  assert.ok(missionDocs.some((doc) => doc.id === mission.id));
+
+  const missionGuide = { ...draft, refs: [mission.id] };
+  assert.doesNotThrow(() => selectPublicGuides([missionGuide], [...entries, mission]));
 });
 
 test("src 與 scripts 不使用 data.ts 未檢查的 getGuides", () => {
