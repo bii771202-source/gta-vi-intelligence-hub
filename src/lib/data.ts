@@ -111,6 +111,7 @@ export function toPublishInput(entry: Entry) {
   return {
     ...entry,
     steps: entry.ai.steps,
+    testRecords: entry.testRecords,
     sources: entry.sources,
   };
 }

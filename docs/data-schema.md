@@ -9,6 +9,8 @@
 | 英文原始標題、原始網址、原始語言、發布日期 | `raw/` 的 `sources[]`（第一個為主要來源） |
 | 原始來源 | `raw/` 的 `sourceId` → `sources.json` |
 | 分類、標籤、可信度、最後更新、上市前 | `entries/` |
+| A 級實測紀錄（平台、遊戲版本、測試日期、重現步驟） | `entries.testRecords[]`（只能由實測者提供） |
+| A 級實測紀錄（平台、遊戲版本、測試日期、重現步驟） | `entries.testRecords[]`（只能由實測者提供） |
 | 查證狀態（選填 `verificationStatus`） | `entries/`，定義見 verification-policy.md |
 | 時效（選填 `expired.note`，僅限 X 級） | `entries/` |
 | 閱讀限制（選填 `readLimit`） | `raw/` 的 `sources[]` |
@@ -28,6 +30,10 @@
 ```json
 { "id": "example", "category": "tips", "tags": ["新手"], "credibility": "C", "credibilityReason": "僅單一來源", "prelaunch": false, "updatedAt": "2026-12-10" }
 ```
+標為 A 級時，至少提供一筆 `testRecords`，含 `platform`、`gameVersion`、`testedAt` 和一個以上 `steps`，並須有人工作為審核者建立 `data/human/<id>.json`。缺少紀錄或人工審核的 A 級資料會被發布檢查擋下；AI 不得代填實測結果或人工審核檔。
+
+標為 A 級時，至少提供一筆 `testRecords`，含 `platform`、`gameVersion`、`testedAt` 和一個以上 `steps`。缺少紀錄的 A 級資料會被發布檢查擋下；AI 不得代填實測結果。
+
 `data/human/example.json`（只由真人建立）
 ```json
 { "id": "example", "reviewedBy": "你的名字", "reviewedAt": "2026-12-11", "titleZh": "修正後標題", "note": "修正原因" }
@@ -61,7 +67,7 @@ approvedHash: "64 碼 SHA-256"
 
 由 `src/components/Markdown.tsx` 渲染，更新紀錄頁（`CHANGELOG.md`）也用同一套。
 
-- 支援：標題、粗體、斜體、刪除線、清單、待辦清單、表格、引用、分隔線、程式碼、連結、圖片。
+- 支援：標題、粗體、斜體、刪除線、清單、待辦清單、表格、引用、分隔線、程式碼、連結、圖片。劇情暴雷可用 `:::spoiler 標題` 開始、`:::` 結束，內容預設收合。
 - **原始 HTML 不會顯示。** 寫成 HTML 區塊時，整個區塊（含其中文字）會被丟棄。
 - 連結只接受 `https`、`http`、`mailto` 與站內相對路徑；圖片只接受 `https` 與站內相對路徑。
 - 以 `/` 開頭的路徑不會自動加上 GitHub Pages 子路徑，請使用完整 `https` 網址。

@@ -48,5 +48,37 @@
     "name": "Game Rant",
     "kind": "media",
     "homepage": "https://gamerant.com/"
+  },
+  {
+    "id": "screenrant",
+    "name": "Screen Rant",
+    "kind": "media",
+    "homepage": "https://screenrant.com/",
+    "verificationEligible": false,
+    "independenceGroup": "screenrant"
+  },
+  {
+    "id": "gta-guide",
+    "name": "GTA Guide",
+    "kind": "media",
+    "homepage": "https://gta.guide/",
+    "verificationEligible": false,
+    "independenceGroup": "gta-guide"
+  },
+  {
+    "id": "insider-gaming",
+    "name": "Insider Gaming",
+    "kind": "media",
+    "homepage": "https://insider-gaming.com/",
+    "verificationEligible": false,
+    "independenceGroup": "insider-gaming"
+  },
+  {
+    "id": "windows-central",
+    "name": "Windows Central",
+    "kind": "media",
+    "homepage": "https://www.windowscentral.com/",
+    "verificationEligible": false,
+    "independenceGroup": "windows-central"
   }
 ]

@@ -68,6 +68,26 @@ export default async function IntelPage({ params }: Props) {
         </p>
       )}
       <p className="whitespace-pre-line">{e.summaryZh}</p>
+      {e.testRecords && e.testRecords.length > 0 && (
+        <section aria-labelledby="test-records-heading">
+          <h2 id="test-records-heading" className="mb-3 text-xl font-bold">實測紀錄</h2>
+          <div className="space-y-4">
+            {e.testRecords.map((record, index) => (
+              <section key={`${record.platform}-${record.testedAt}-${index}`} className="border border-line bg-panel p-4">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-muted">平台</dt><dd>{record.platform}</dd>
+                  <dt className="text-muted">遊戲版本</dt><dd>{record.gameVersion}</dd>
+                  <dt className="text-muted">測試日期</dt><dd>{record.testedAt}</dd>
+                </dl>
+                <h3 className="mt-3 text-sm font-bold">重現步驟</h3>
+                <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
+                  {record.steps.map((step, stepIndex) => <li key={stepIndex}>{step}</li>)}
+                </ol>
+              </section>
+            ))}
+          </div>
+        </section>
+      )}
       {e.verifiedClaims.length > 0 && (
         <section aria-labelledby="claims-heading">
           <h2 id="claims-heading" className="mb-3 text-xl font-bold">

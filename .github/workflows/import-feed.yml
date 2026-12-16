@@ -1,0 +1,53 @@
+name: Import RSS candidates
+
+on:
+  schedule:
+    - cron: "23 16 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-feed-main
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run import-feed
+      - run: npm run validate
+      - name: Create review pull request when new candidates exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain --untracked-files=all -- data/inbox)" ]; then
+            echo "No feed candidates to propose."
+            exit 0
+          fi
+
+          branch="automation/feed-candidates-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/inbox
+          git commit -m "chore: import RSS candidates"
+          git push --set-upstream origin "$branch"
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "Review RSS candidates" \
+            --body "Automated RSS import. Treat all feed content as untrusted data and review sources before processing or publishing."

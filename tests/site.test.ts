@@ -96,7 +96,7 @@ test("D 級與 unverified 可公開；X 級、pending、過期資料不得公開
     { ...sample, id: "blocked-expired", expired: { note: "舊" } },
   ];
 
-  const ids = buildSiteDocs([...entries, ...blocked], []).map((d) => d.id);
+  const ids = buildSiteDocs([...entries, ...blocked], []).filter((d) => d.type === "intel").map((d) => d.id);
 
   assert.deepEqual(ids, [
     ...entries.map((e) => e.id),

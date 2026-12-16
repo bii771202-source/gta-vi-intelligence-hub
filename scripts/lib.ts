@@ -17,10 +17,10 @@ export interface InboxItem {
   note?: string;
 }
 
-function readInbox(): InboxItem[] {
+function readInbox(excludeFile?: string): InboxItem[] {
   if (!fs.existsSync(INBOX)) return [];
   const items: InboxItem[] = [];
-  for (const name of fs.readdirSync(INBOX).filter((n) => n.endsWith(".json"))) {
+  for (const name of fs.readdirSync(INBOX).filter((n) => n.endsWith(".json") && n !== excludeFile)) {
     try {
       items.push(JSON.parse(fs.readFileSync(path.join(INBOX, name), "utf8")) as InboxItem);
     } catch {
@@ -31,11 +31,11 @@ function readInbox(): InboxItem[] {
 }
 
 /** 回傳重複原因；沒有重複則回傳 null。 */
-export function findDuplicate(url: string, title: string): string | null {
+export function findDuplicate(url: string, title: string, excludeInboxFile?: string): string | null {
   const target = normalizeUrl(url);
   const known = [
     ...getEntries().flatMap((e) => e.sources.map((s) => ({ ref: e.id, url: s.url, title: s.titleOriginal }))),
-    ...readInbox().map((i) => ({ ref: "inbox", url: i.url, title: i.titleOriginal })),
+    ...readInbox(excludeInboxFile).map((i) => ({ ref: "inbox", url: i.url, title: i.titleOriginal })),
   ];
   for (const k of known) {
     if (normalizeUrl(k.url) === target) return `網址已存在（${k.ref}）`;

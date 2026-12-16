@@ -8,6 +8,11 @@ import type { CategorySlug } from "@/lib/types";
 const LINKS = [
   ["/", "首頁"],
   ["/search/", "搜尋"],
+  ["/community/", "社群情報"],
+  ["/characters/", "角色資料"],
+  ["/vehicles/", "車輛資料"],
+  ["/weapons/", "武器資料"],
+  ["/locations/", "地點資料"],
   ["/map/", "地圖"],
   ["/category/main-missions/", "任務"],
   ["/category/tips/", "技巧"],

@@ -35,6 +35,7 @@ test("Inbox 去重、中文檔名與損壞檔案隔離", async () => {
     };
 
     const savedPath = saveToInbox(item);
+    assert.equal(findDuplicate(item.url, item.titleOriginal, path.basename(savedPath)), null);
     assert.ok(fs.existsSync(path.join(tmp, savedPath)));
     assert.match(path.basename(savedPath), /^2026-12-15-gta\.json$/);
 
@@ -44,6 +45,7 @@ test("Inbox 去重、中文檔名與損壞檔案隔離", async () => {
     );
 
     const secondPath = saveToInbox(item);
+    assert.match(findDuplicate(item.url, item.titleOriginal, path.basename(savedPath)) ?? "", /inbox/);
     assert.match(path.basename(secondPath), /-2\.json$/);
 
     fs.writeFileSync(

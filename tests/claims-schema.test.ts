@@ -5,6 +5,7 @@ import {
   aiSchema,
   claimSchema,
   claimsSchema,
+  entrySchema,
   intakeAiSchema,
 } from "../src/lib/types.ts";
 
@@ -22,6 +23,26 @@ const validClaim = {
   sourceRefs: ["rockstar-vi-001"],
   contentNature: "factual_claim" as const,
 };
+
+test("A 級實測紀錄欄位要求平台、版本、日期與重現步驟", () => {
+  const base = {
+    id: "tested-entry",
+    category: "tips",
+    tags: [],
+    credibility: "A",
+    credibilityReason: "本站實測。",
+    prelaunch: false,
+    updatedAt: "2026-12-16",
+  };
+  const valid = {
+    platform: "PS5",
+    gameVersion: "1.0.0",
+    testedAt: "2026-12-16",
+    steps: ["啟動遊戲", "依照步驟重現"],
+  };
+  assert.equal(entrySchema.safeParse({ ...base, testRecords: [valid] }).success, true);
+  assert.equal(entrySchema.safeParse({ ...base, testRecords: [{ ...valid, steps: [] }] }).success, false);
+});
 
 test("舊版 aiSchema 沒有 claims 仍可正常解析", () => {
   const result = aiSchema.safeParse(legacyAi);
@@ -56,6 +77,19 @@ test("沒有來源的主張允許保留，sourceRefs 可為空陣列", () => {
     }).success,
     true,
   );
+});
+
+test("claim 接受三種合法內容性質", () => {
+  for (const contentNature of [
+    "factual_claim",
+    "community_speculation",
+    "rumor",
+  ]) {
+    assert.equal(
+      claimSchema.safeParse({ ...validClaim, contentNature }).success,
+      true,
+    );
+  }
 });
 
 test("claim 必須具備有效 ID、文字、來源參照及內容性質", () => {

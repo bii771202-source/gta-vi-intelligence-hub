@@ -4,6 +4,7 @@ import { getEntries, toPublishInput } from "./data.ts";
 import { getPublicGuides, readGuides, selectPublicGuides } from "./guides.ts";
 import { getPublishWarnings, publishBlocker } from "./publish.ts";
 import type { SiteDoc } from "./search.ts";
+import { getCommunityDocs } from "./community.ts";
 import { VERIFICATION_LABEL, type Entry, type Guide } from "./types.ts";
 
 function textOf(token: Token): string {
@@ -64,7 +65,7 @@ export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[
     updatedAt: e.updatedAt,
     warnings: getPublishWarnings(e),
   }));
-  return [...guides, ...intel];
+  return [...guides, ...intel, ...getCommunityDocs()];
 }
 
 export const getSiteDocs = (): SiteDoc[] => buildSiteDocs(getEntries(), readGuides());
