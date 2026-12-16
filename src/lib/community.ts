@@ -1,4 +1,5 @@
-import report from "../../data/muse/conversion-report-v2.json";
+import fs from "node:fs";
+import path from "node:path";
 import type { CategorySlug } from "./types.ts";
 import type { SiteDoc } from "./search.ts";
 
@@ -20,7 +21,11 @@ type Report = {
   social: (CommunityRecord & { disposition: string })[];
 };
 
-const data = report as unknown as Report;
+function readReport(): Report {
+  const reportPath = path.join(process.cwd(), "data/muse/conversion-report-v2.json");
+  if (!fs.existsSync(reportPath)) return { generatedAt: "", social: [] };
+  return JSON.parse(fs.readFileSync(reportPath, "utf8")) as Report;
+}
 
 const categoryMap: Record<string, CategorySlug> = {
   "隱藏彩蛋": "easter-eggs",
@@ -43,6 +48,7 @@ export function cleanSourceUrl(value: string): string {
 }
 
 export function getCommunityRecords(): CommunityRecord[] {
+  const data = readReport();
   return data.social.filter((item) => item.disposition === "approved").map((item) => ({
     ...item,
     sourceUrl: cleanSourceUrl(item.sourceUrl),
@@ -53,6 +59,7 @@ export function getCommunityRecords(): CommunityRecord[] {
 }
 
 export function getCommunityDocs(): SiteDoc[] {
+  const data = readReport();
   return getCommunityRecords().map((item) => ({
     type: "community",
     id: item.recordId,
