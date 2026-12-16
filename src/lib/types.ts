@@ -174,8 +174,11 @@ export const entrySchema = z.strictObject({
   id,
   category: z.enum(slugs),
   tags: z.array(z.string().min(1)),
-  credibility: z.enum(GRADES),
-  credibilityReason: z.string().min(1),
+  credibility: z.enum(GRADES).optional(),
+  credibilityReason: z.string().min(1).optional(),
+  /** Spatial values are curated in entries metadata; AI schemas must not emit them. */
+  locations: z.unknown().optional(),
+  mapInfo: z.unknown().optional(),
   /** A 級實測紀錄；真人需記錄平台、版本與可重現步驟。 */
   testRecords: z.array(z.strictObject({
     platform: z.string().trim().min(1),

@@ -5,7 +5,7 @@ import { getPublicEntries } from "@/lib/data";
 export const metadata: Metadata = { title: "互動地圖" };
 
 export default function MapPage() {
-  const locations = getPublicEntries().filter((entry) => entry.category === "locations");
+  const locations = getPublicEntries();
 
   return (
     <section className="max-w-4xl space-y-6">

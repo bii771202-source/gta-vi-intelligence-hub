@@ -8,7 +8,7 @@
 | 中文標題、繁中摘要 | `ai/` 的 `titleZh`、`summaryZh`，可被 `human/` 覆蓋 |
 | 英文原始標題、原始網址、原始語言、發布日期 | `raw/` 的 `sources[]`（第一個為主要來源） |
 | 原始來源 | `raw/` 的 `sourceId` → `sources.json` |
-| 分類、標籤、可信度、最後更新、上市前 | `entries/` |
+| 分類、標籤、可信度、最後更新、上市前、地點與地圖資訊 | `entries/` |
 | A 級實測紀錄（平台、遊戲版本、測試日期、重現步驟） | `entries.testRecords[]`（只能由實測者提供） |
 | A 級實測紀錄（平台、遊戲版本、測試日期、重現步驟） | `entries.testRecords[]`（只能由實測者提供） |
 | 查證狀態（選填 `verificationStatus`） | `entries/`，定義見 verification-policy.md |
@@ -16,6 +16,8 @@
 | 閱讀限制（選填 `readLimit`） | `raw/` 的 `sources[]` |
 | 來源關係（選填 `relation`：`warning`／`context`／`supersedes`） | `raw/` 的 `sources[]` |
 | 人工審核 | `human/<id>.json` 存在即為已審核 |
+
+`entries/<id>.json` 可選填 `locations` 與 `mapInfo`。至少一欄有非空白文字或有限數字（可巢狀放在陣列／物件內）才符合情報發布條件；兩欄都缺漏、空白、null 或只含空陣列／空物件時不發布。可信度、查證狀態、過期、步驟、章節、來源可讀性和人工審核不構成發布門檻。這兩欄只能依來源由編輯整理，AI 不得補造地點、地圖內容或座標；AI 輸出 schema 刻意不接受這些欄位。
 
 ## 範例
 `data/raw/example.json`

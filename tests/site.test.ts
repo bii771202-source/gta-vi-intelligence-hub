@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { getEntries } from "../src/lib/data.ts";
+import { getEntries, getPublicEntries } from "../src/lib/data.ts";
 import { guideHash, isApproved, parseGuide, selectPublicGuides } from "../src/lib/guides.ts";
+import { visibleCategories } from "../src/lib/categories.ts";
 import { searchDocs } from "../src/lib/search.ts";
 import { buildSiteDocs, getSiteDocs, guidesReferencing, latestUpdates, toPlainText } from "../src/lib/siteIndex.ts";
 import type { Entry, Guide } from "../src/lib/types.ts";
 
-const entries = getEntries();
-const sample = entries[0]!;
+const sample = { ...getEntries()[0]!, locations: ["Test fixture location"] };
+const entries: Entry[] = [sample];
 
 // 測試用的假攻略；核准欄位只存在於測試，不代表任何真實審核。
 const draft: Guide = {
@@ -87,44 +88,33 @@ test("日期錯誤、空白核准人、錯誤 hash 格式與拼錯欄位必須�
   }
 });
 
-test("D 級與 unverified 可公開；X 級、pending、過期資料不得公開或被引用", () => {
-  const blocked: Entry[] = [
-    { ...sample, id: "blocked-d", credibility: "D", verificationStatus: "unverified" },
-    { ...sample, id: "blocked-x", credibility: "X", verificationStatus: "unverified" },
-    { ...sample, id: "blocked-pending", verificationStatus: "pending" },
-    { ...sample, id: "blocked-unverified", verificationStatus: "unverified" },
-    { ...sample, id: "blocked-expired", expired: { note: "舊" } },
+test("搜尋索引、分類與 sitemap 候選只包含具有 locations 或 mapInfo 的情報", () => {
+  const eligible: Entry[] = [
+    { ...sample, id: "eligible-location", category: "locations", credibility: "X", verificationStatus: "pending", expired: { note: "expired" } },
+    { ...sample, id: "eligible-map", locations: undefined, mapInfo: { region: "Test fixture region" }, credibility: undefined, verificationStatus: undefined },
+  ];
+  const excluded: Entry[] = [
+    { ...sample, id: "excluded-empty", locations: [" "], mapInfo: { coordinates: [] } },
   ];
 
-  const ids = buildSiteDocs([...entries, ...blocked], []).filter((d) => d.type === "intel").map((d) => d.id);
+  const intelDocs = buildSiteDocs([...eligible, ...excluded], []).filter((doc) => doc.type === "intel");
+  assert.deepEqual(intelDocs.map((doc) => doc.id), ["eligible-location", "eligible-map"]);
+  assert.equal(searchDocs(intelDocs, "Test fixture region").length, 1);
+  assert.ok(visibleCategories([...eligible, ...excluded]).some((category) => category.slug === "locations"));
 
-  assert.deepEqual(ids, [
-    ...entries.map((e) => e.id),
-    "blocked-d",
-    "blocked-unverified",
-  ]);
+  const sitemapSource = fs.readFileSync(path.join("src", "app", "sitemap.ts"), "utf8");
+  const categorySource = fs.readFileSync(path.join("src", "app", "category", "[slug]", "page.tsx"), "utf8");
+  const homeSource = fs.readFileSync(path.join("src", "app", "page.tsx"), "utf8");
+  assert.match(sitemapSource, /getPublicEntries\(\)/);
+  assert.match(categorySource, /getPublicEntries\(\)/);
+  assert.match(homeSource, /getPublicEntries\(\)/);
 
-  for (const entry of blocked) {
+  for (const entry of eligible) {
     const guide = { ...draft, refs: [entry.id] };
-
-    const isPublicByPolicy =
-      !entry.expired &&
-      entry.credibility !== "X" &&
-      (entry.credibility === "D" || entry.verificationStatus === "unverified");
-
-    if (isPublicByPolicy) {
-      assert.doesNotThrow(
-        () => selectPublicGuides([guide], [...entries, entry]),
-        entry.id,
-      );
-    } else {
-      assert.deepEqual(
-        selectPublicGuides([guide], [...entries, entry]),
-        [],
-        entry.id,
-      );
-    }
+    assert.doesNotThrow(() => selectPublicGuides([guide], [...eligible]), entry.id);
   }
+  const blockedGuide = { ...draft, refs: [excluded[0]!.id] };
+  assert.deepEqual(selectPublicGuides([blockedGuide], excluded), []);
 });
 
 test("可用攻略標題、內文與表格文字找到攻略", () => {
@@ -158,7 +148,10 @@ test("情報與攻略的關聯是雙向的", () => {
 });
 
 test("repo 內的實際內容可建立索引", () => {
-  assert.equal(getSiteDocs().filter((d) => d.type === "intel").length, entries.length);
+  assert.equal(
+    getSiteDocs().filter((d) => d.type === "intel").length,
+    getPublicEntries().length,
+  );
 });
 
 test("符合發布條件的任務會進入搜尋索引，且可被攻略引用", () => {

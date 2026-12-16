@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GradeBadge } from "./GradeBadge";
 import { getPublishWarnings } from "@/lib/publish";
+import { spatialDetails } from "@/lib/spatial";
 import type { Entry } from "@/lib/types";
 
 export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string }) {
@@ -16,13 +17,19 @@ export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string
   }
   return (
     <ul className="divide-y divide-line border-y border-line">
-      {entries.map((e) => (
-        <li key={e.id}>
+      {entries.map((e) => {
+        const details = spatialDetails(e);
+        return <li key={e.id}>
           <Link href={`/intel/${e.id}/`} className="group flex gap-4 py-4 hover:bg-panel">
             <GradeBadge grade={e.credibility} />
             <span className="min-w-0">
               <span className="block font-bold group-hover:text-signal">{e.titleZh}</span>
               <span className="line-clamp-2 text-sm text-muted">{e.summaryZh}</span>
+              {details.map((detail) => (
+                <span key={detail.label} className="mt-1 block text-xs text-muted">
+                  {detail.label}：{detail.value}
+                </span>
+              ))}
               {getPublishWarnings(e).length > 0 && (
                 <span className="mt-2 flex flex-wrap gap-2">
                   {getPublishWarnings(e).map((warning) => (
@@ -42,8 +49,8 @@ export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string
               </span>
             </span>
           </Link>
-        </li>
-      ))}
+        </li>;
+      })}
     </ul>
   );
 }
