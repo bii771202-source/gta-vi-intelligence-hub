@@ -10,7 +10,8 @@
 
 - [ ] 人工審核現有資料：等待真人逐筆閱讀來源並建立 `data/human/` 紀錄；AI 不代填審核者或審核日期。
 - [x] 任務章節、來源步驟與詳情呈現已有 schema 和發布檢查；角色、車輛、武器、地點已有來源連結的專屬索引頁。
-- [ ] 收藏品、彩蛋資料：目前沒有可公開的合格資料；Muse 批次仍隔離，不以摘要補造。
+- [ ] 收藏品資料：目前尚無可公開的合格來源與位置資料。
+- [x] 彩蛋資料：已新增一筆單一媒體來源、C 級且明確標示本站未實測的總統地堡探索情報；Muse 批次仍隔離，不以摘要補造。
 - [x] A 級實測紀錄格式：包含平台、遊戲版本、測試日期與重現步驟；缺少紀錄或人工審核會阻擋發布。
 - [x] 劇情暴雷遮罩：攻略 Markdown 支援 `:::spoiler 標題` 區塊，預設收合。
 
@@ -22,12 +23,12 @@
 
 ## 第四階段：自動化與品質
 
-- [ ] RSS 排程匯入及自動建立審核 PR 工作流已加入本機 `.github/workflows/import-feed.yml`；須先將此工作流交付至 GitHub 預設分支才能做遠端執行驗證。Feed 仍預設停用；啟用前須依來源政策確認各站條款。
+- [ ] RSS 排程匯入及自動建立審核 PR 工作流位於 PR #3 的 `.github/workflows/import-feed.yml`；須合併至 GitHub 預設分支才能做遠端執行驗證。Feed 仍預設停用；啟用前須依來源政策確認各站條款。
 - [ ] YouTube、Reddit、Threads、Instagram 官方 API：已整理官方文件與實作前阻擋事項（`docs/platform-api-review.md`）；仍需帳號持有人接受條款、申請權限與設定 Secrets，目前不使用非官方爬蟲或虛構憑證。
 - [x] Sitemap 由公開情報、攻略與分類在建置時產生。
 - [x] 網站 Open Graph／Twitter 分享圖由 Next.js 建置時產生。
-- [ ] 無障礙與效能專項稽核：目前有語意化結構、鍵盤跳至主內容、ESLint 與靜態建置檢查；完整 Lighthouse／螢幕閱讀器檢查仍待實際瀏覽器環境（本次環境未安裝瀏覽器或 Lighthouse）。
+- [ ] 無障礙與效能專項稽核：靜態 HTML 結構檢查掃描 35 個輸出頁，未發現缺少 `lang`、`main`、單一 `h1`、圖片替代文字、控制項標籤或連結名稱的問題；完整 Lighthouse／螢幕閱讀器檢查仍待實際瀏覽器環境（本次環境未安裝瀏覽器或 Lighthouse）。
 
 ## 外部設定阻擋
 
-- 已依使用者明確授權啟用 repository 的 Actions PR 建立／核准開關；讀回確認為 `default_workflow_permissions: read`、`can_approve_pull_request_reviews: true`。這是 GitHub 將建立與核准能力合併的開關。手動觸發 smoke test 回報遠端預設分支尚無 `import-feed.yml`（404），因該工作流目前只存在本機工作樹；需先將本機變更交付到 GitHub 才能驗證遠端執行。Feed 仍預設停用。
+- 已依使用者明確授權啟用 repository 的 Actions PR 建立／核准開關；讀回確認為 `default_workflow_permissions: read`、`can_approve_pull_request_reviews: true`。這是 GitHub 將建立與核准能力合併的開關。PR #3 的 `check` 與 `build-pr` 工作均已通過。嘗試合併 PR 以完成遠端 workflow smoke test 時，安全審查拒絕該操作；拒絕理由是將變更直接合併到遠端 `main` 並刪除分支屬高影響變更，而目前訊息未明確授權合併／刪支。未繞過拒絕。Feed 仍預設停用。

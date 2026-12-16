@@ -72,5 +72,13 @@
     "homepage": "https://insider-gaming.com/",
     "verificationEligible": false,
     "independenceGroup": "insider-gaming"
+  },
+  {
+    "id": "windows-central",
+    "name": "Windows Central",
+    "kind": "media",
+    "homepage": "https://www.windowscentral.com/",
+    "verificationEligible": false,
+    "independenceGroup": "windows-central"
   }
 ]
