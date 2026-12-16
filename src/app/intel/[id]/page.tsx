@@ -9,6 +9,7 @@ import { spatialDetails } from "@/lib/spatial";
 import { CATEGORIES, READ_LIMIT_LABEL, READ_STATUS_LABEL, RELATION_LABEL, VERIFICATION_LABEL } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
+const EMPTY_INTEL_ID = "__no_published_intel__";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => {
@@ -17,17 +18,28 @@ export const generateStaticParams = () => {
   // so an empty publication set still builds; IntelPage resolves it to notFound.
   return entries.length > 0
     ? entries.map((e) => ({ id: e.id }))
-    : [{ id: "__no_published_intel__" }];
+    : [{ id: EMPTY_INTEL_ID }];
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
+  if (id === EMPTY_INTEL_ID) {
+    return { title: "目前沒有可公開情報", description: "目前沒有具備有效地點或地圖資訊的情報。" };
+  }
   const entry = getPublicEntries().find((e) => e.id === id);
   return { title: entry?.titleZh, description: entry?.summaryZh };
 }
 
 export default async function IntelPage({ params }: Props) {
   const { id } = await params;
+  if (id === EMPTY_INTEL_ID) {
+    return (
+      <section className="max-w-3xl space-y-3">
+        <h1 className="text-3xl font-bold">目前沒有可公開情報</h1>
+        <p className="text-muted">目前尚無具備有效地點或地圖資訊的情報。</p>
+      </section>
+    );
+  }
   const e = getPublicEntries().find((x) => x.id === id);
   if (!e) notFound();
   const category = CATEGORIES.find((c) => c.slug === e.category)!;
