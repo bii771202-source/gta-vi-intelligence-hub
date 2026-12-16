@@ -13,6 +13,9 @@ test("讀檔流程與驗證腳本：草稿、核准、改稿、無效引用、�
   const guideDir = path.join(tmp, "content", "guides");
   fs.mkdirSync(guideDir, { recursive: true });
   const id = fs.readdirSync(path.join(tmp, "data", "entries"))[0]!.replace(/\.json$/, "");
+    const entryFile = path.join(tmp, "data", "entries", `${id}.json`);
+    const entryMetadata = JSON.parse(fs.readFileSync(entryFile, "utf8"));
+    fs.writeFileSync(entryFile, JSON.stringify({ ...entryMetadata, locations: ["Synthetic guide test location"] }));
   const file = (slug: string) => path.join(guideDir, `${slug}.md`);
   const write = (slug: string, ref: string) =>
     fs.writeFileSync(
@@ -70,7 +73,7 @@ test("讀檔流程與驗證腳本：草稿、核准、改稿、無效引用、�
     assert.equal(validate().status, 0);
     fs.rmSync(file("broken-guide"));
 
-    const entry = path.join(tmp, "data", "entries", `${id}.json`);
+    const entry = entryFile;
     const meta = JSON.parse(fs.readFileSync(entry, "utf8"));
     fs.writeFileSync(entry, JSON.stringify({ ...meta, verificationStatus: "pending" }));
     assert.doesNotThrow(() => getSiteDocs());

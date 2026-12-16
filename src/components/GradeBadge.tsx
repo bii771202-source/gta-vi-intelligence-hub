@@ -11,7 +11,10 @@ const STYLE: Record<Grade, string> = {
   X: "text-muted border-line line-through decoration-2",
 };
 
-export function GradeBadge({ grade, withLabel = false }: { grade: Grade; withLabel?: boolean }) {
+export function GradeBadge({ grade, withLabel = false }: { grade?: Grade; withLabel?: boolean }) {
+  if (!grade) {
+    return <span className="inline-flex shrink-0 items-center text-xs text-muted">未評級</span>;
+  }
   const { label } = GRADE_INFO[grade];
   return (
     <span className="inline-flex shrink-0 items-center gap-2">

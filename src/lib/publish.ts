@@ -1,11 +1,10 @@
 import {
-  PUBLISHED_GRADES,
-  type CategorySlug,
   type ContentNature,
   type Grade,
   type ReadStatus,
   type VerificationStatus,
 } from "./types.ts";
+import { hasPublishableSpatialInformation } from "./spatial.ts";
 
 type PublishSource = {
   sourceRef?: string;
@@ -201,164 +200,19 @@ export function getClaimsVerificationStatus(
   return "partially_verified";
 }
 
-type PublishStep = {
-  sourceIds: string[];
-};
-
-/** 回傳不得發布的原因；可以發布則回傳 null。 */
+/** Only non-empty, authored locations/mapInfo qualify for publication. */
 export function publishBlocker(item: {
-  credibility: Grade;
-  testRecords?: { platform: string; gameVersion: string; testedAt: string; steps: string[] }[];
-  humanReviewed?: boolean;
-  contentNature?: ContentNature;
-  verificationStatus?: VerificationStatus;
-  expired?: unknown;
-  category?: CategorySlug;
-  chapter?: string;
-  chapterSourceIds?: string[];
-  steps?: PublishStep[];
-  sources?: PublishSource[];
+  locations?: unknown;
+  mapInfo?: unknown;
 }): string | null {
-  if (!(PUBLISHED_GRADES as readonly Grade[]).includes(item.credibility)) {
-    return `${item.credibility} 級不收錄`;
-  }
-  if (item.credibility === "A") {
-    if (!item.testRecords || item.testRecords.length === 0) {
-      return "A 級資料缺少平台、版本與實測步驟紀錄";
-    }
-    if (item.humanReviewed !== true) {
-      return "A 級實測紀錄尚未經人工審核";
-    }
-  }
-  if (item.expired) return "已過期的資料不收錄";
-  if (
-    item.verificationStatus !== "verified" &&
-    item.verificationStatus !== "partially_verified" &&
-    item.verificationStatus !== "unverified"
-  ) {
-    return "查證狀態缺失或仍待查證，不予公開";
-  }
-
-  if (
-    item.verificationStatus === "verified" &&
-    !hasVerifiedSourceEvidence({
-      contentNature: item.contentNature,
-      sources: item.sources,
-    })
-  ) {
-    return "已核實資料缺少符合政策的來源證據";
-  }
-
-  if (
-    item.verificationStatus === "partially_verified" &&
-    !hasReadableDirectSourceEvidence({
-      sources: item.sources,
-    })
-  ) {
-    return "部分核實資料缺少直接且可讀取的來源證據";
-  }
-
-  const needsChapterEvidence =
-    item.category === "main-missions" ||
-    item.category === "side-missions" ||
-    item.category === "easter-eggs";
-
-  if (
-    needsChapterEvidence &&
-    item.chapter &&
-    item.chapter !== "未標示"
-  ) {
-    const chapterRefs = item.chapterSourceIds ?? [];
-
-    if (chapterRefs.length === 0) {
-      return "章節缺少來源依據，不能發布未經證實的章節";
-    }
-
-    if (new Set(chapterRefs).size !== chapterRefs.length) {
-      return "章節來源 sourceRef 重複，無法確認章節依據";
-    }
-
-    const sources = item.sources ?? [];
-
-    for (const sourceRef of chapterRefs) {
-      const matches = sources.filter(
-        (source) => source.sourceRef === sourceRef,
-      );
-
-      if (matches.length !== 1) {
-        return `章節引用的來源不存在或不唯一：${sourceRef}`;
-      }
-
-      const source = matches[0]!;
-
-      if (source.relation) {
-        return `章節引用非直接來源：${sourceRef}`;
-      }
-
-      if (
-        source.readLimit ||
-        (source.readStatus !== "full_content" &&
-          source.readStatus !== "partial_content")
-      ) {
-        return `章節引用的來源尚無可用內容讀取紀錄：${sourceRef}`;
-      }
-    }
-  }
-
-  const isMission =
-    item.category === "main-missions" ||
-    item.category === "side-missions";
-
-  if (isMission && (!item.steps || item.steps.length === 0)) {
-    return "任務缺少有來源依據的攻略步驟，不予公開";
-  }
-
-  if (item.steps && item.steps.length > 0) {
-    const sources = item.sources ?? [];
-    const refs = sources
-      .map((source) => source.sourceRef)
-      .filter((ref): ref is string => Boolean(ref));
-
-    if (new Set(refs).size !== refs.length) {
-      return "單篇來源 sourceRef 重複，無法確認步驟依據";
-    }
-
-    for (const [index, step] of item.steps.entries()) {
-      if (!step.sourceIds.length) {
-        return `第 ${index + 1} 個步驟缺少來源依據`;
-      }
-
-      for (const sourceId of step.sourceIds) {
-        const matches = sources.filter(
-          (source) => source.sourceRef === sourceId,
-        );
-
-        if (matches.length !== 1) {
-          return `第 ${index + 1} 個步驟引用的來源不存在或不唯一：${sourceId}`;
-        }
-
-        const source = matches[0]!;
-        if (source.relation) {
-          return `第 ${index + 1} 個步驟引用非直接來源：${sourceId}`;
-        }
-
-        if (
-          source.readLimit ||
-          (source.readStatus !== "full_content" &&
-            source.readStatus !== "partial_content")
-        ) {
-          return `第 ${index + 1} 個步驟引用的來源尚無可用內容讀取紀錄：${sourceId}`;
-        }
-      }
-    }
-  }
-
-  return null;
+  return hasPublishableSpatialInformation(item)
+    ? null
+    : "缺少有效的 locations 或 mapInfo 資訊";
 }
 
 /** 公開情報的警示文字；同一警示只顯示一次。 */
 export function getPublishWarnings(item: {
-  credibility: Grade;
+  credibility?: Grade;
   contentNature?: ContentNature;
   verificationStatus?: VerificationStatus;
 }): string[] {

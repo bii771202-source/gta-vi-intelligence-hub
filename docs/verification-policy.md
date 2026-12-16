@@ -40,7 +40,9 @@
 
 沒有 `readLimit` 不代表逐字或人工讀過：目前的來源都是 AI 透過網頁讀取工具摘錄核對。
 
-## 發布門檻（v0.2.3 起）
-本節優先於前文：只發布 S、A、B、C 級，且 `verificationStatus` 為 `verified` 或 `partially_verified`、沒有 `expired` 的資料。
-D、X、`pending`、`unverified` 的項目留在 `data/inbox` 或不公開的備份，不放進 `data/entries`。
-`partially_verified` 的內容只能保留來源支持的說法。
+## 情報發布條件
+情報只有在 `entries/<id>.json` 的 `locations` 或 `mapInfo` 至少一欄有實際、非空白內容時才發布。兩欄都缺漏、為 null、空字串／空白字串，或只含空陣列／空物件時排除。陣列與物件會遞迴檢查其值；有意義的文字或有限數字算有效內容。
+
+發布資格不依 `credibility`、`verificationStatus`、`expired`、任務 `steps`、`chapter`、來源可讀性或人工審核狀態判定。這些資料仍按原樣顯示或用於查證說明，不可因此阻擋符合空間資訊條件的情報。
+
+`locations` 與 `mapInfo` 是編輯者根據來源整理的欄位，不是 AI 產生欄位。不得推測、補造地點、地圖標記或座標；沒有來源支持的值應留空，該情報也就不符合發布條件。

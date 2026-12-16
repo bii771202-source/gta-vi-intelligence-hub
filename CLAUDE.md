@@ -9,7 +9,8 @@
 ## 收錄範圍
 - 收：操作與機制、任務教學、車輛/武器/道具取得、金錢與寶藏、角色與地圖、隱藏內容與彩蛋。
 - 不收：發售日、延期、更新版本與更新檔公告、銷售與商業消息、爆料、傳聞、推測、過期資料（即使來自官方）。
-- 建置時會擋下 D/X 級、`expired`、`pending`、`unverified`（`src/lib/publish.ts`）。不要為了通過檢查而改高等級或狀態。
+- 情報只有 `entries/<id>.json` 的 `locations` 或 `mapInfo` 至少一欄有實際內容時才發布；兩者都缺漏或只有空白／空容器時排除（`src/lib/publish.ts`）。可信度、查證狀態、過期、步驟、章節、來源可讀性及人工審核不影響發布資格。
+- `locations` 與 `mapInfo` 必須依來源人工整理，AI 不得臆造地點、地圖資訊或座標。這些欄位不得加入 AI 輸出 schema。
 
 ## 硬性規則
 1. 不得使用需要伺服器的功能（Server Actions、依賴 Request 的 Route Handler、ISR、rewrites、預設圖片最佳化）。

@@ -5,12 +5,20 @@ import { GradeBadge } from "@/components/GradeBadge";
 import { getPublicEntries } from "@/lib/data";
 import { getPublishWarnings } from "@/lib/publish";
 import { guidesReferencing } from "@/lib/siteIndex";
+import { spatialDetails } from "@/lib/spatial";
 import { CATEGORIES, READ_LIMIT_LABEL, READ_STATUS_LABEL, RELATION_LABEL, VERIFICATION_LABEL } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => getPublicEntries().map((e) => ({ id: e.id }));
+export const generateStaticParams = () => {
+  const entries = getPublicEntries();
+  // Static export rejects an empty parameter set. Keep one non-content sentinel
+  // so an empty publication set still builds; IntelPage resolves it to notFound.
+  return entries.length > 0
+    ? entries.map((e) => ({ id: e.id }))
+    : [{ id: "__no_published_intel__" }];
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -24,6 +32,7 @@ export default async function IntelPage({ params }: Props) {
   if (!e) notFound();
   const category = CATEGORIES.find((c) => c.slug === e.category)!;
   const warnings = getPublishWarnings(e);
+  const spatial = spatialDetails(e);
 
   const guides = guidesReferencing(e.id);
 
@@ -51,7 +60,7 @@ export default async function IntelPage({ params }: Props) {
             ))}
           </ul>
         )}
-        <p className="mt-2 text-sm text-muted">{e.credibilityReason}</p>
+        {e.credibilityReason && <p className="mt-2 text-sm text-muted">{e.credibilityReason}</p>}
         <p className="mt-3 border-t border-line pt-3 text-sm">
           查證狀態：<strong>{e.verificationStatus ? VERIFICATION_LABEL[e.verificationStatus] : "未設定"}</strong>
           {!e.human && <span className="text-muted">（AI 比對來源的結果，非人工審核）</span>}
@@ -68,6 +77,19 @@ export default async function IntelPage({ params }: Props) {
         </p>
       )}
       <p className="whitespace-pre-line">{e.summaryZh}</p>
+      {spatial.length > 0 && (
+        <section aria-labelledby="spatial-info-heading" className="border border-line bg-panel p-4">
+          <h2 id="spatial-info-heading" className="mb-3 text-xl font-bold">地點與地圖資訊</h2>
+          <dl className="space-y-2 text-sm">
+            {spatial.map((detail) => (
+              <div key={detail.label}>
+                <dt className="font-bold text-muted">{detail.label}</dt>
+                <dd className="whitespace-pre-wrap break-words">{detail.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {e.testRecords && e.testRecords.length > 0 && (
         <section aria-labelledby="test-records-heading">
           <h2 id="test-records-heading" className="mb-3 text-xl font-bold">實測紀錄</h2>

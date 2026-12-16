@@ -5,6 +5,7 @@ import { getPublicGuides, readGuides, selectPublicGuides } from "./guides.ts";
 import { getPublishWarnings, publishBlocker } from "./publish.ts";
 import type { SiteDoc } from "./search.ts";
 import { getCommunityDocs } from "./community.ts";
+import { spatialDetails } from "./spatial.ts";
 import { VERIFICATION_LABEL, type Entry, type Guide } from "./types.ts";
 
 function textOf(token: Token): string {
@@ -51,20 +52,26 @@ export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[
     verification: guideVerification(g, entries),
     updatedAt: g.updatedAt,
   }));
-  const intel: SiteDoc[] = entries.map((e) => ({
-    type: "intel",
-    id: e.id,
-    href: `/intel/${e.id}/`,
-    titleZh: e.titleZh,
-    titleOriginal: e.sources.map((s) => s.titleOriginal).join(" "),
-    summaryZh: e.summaryZh,
-    category: e.category,
-    tags: e.tags,
-    grade: e.credibility,
-    verification: verificationOf(e),
-    updatedAt: e.updatedAt,
-    warnings: getPublishWarnings(e),
-  }));
+  const intel: SiteDoc[] = entries.map((e) => {
+    const spatialText = spatialDetails(e)
+      .map(({ label, value }) => `${label}：${value}`)
+      .join("\n");
+    return {
+      type: "intel",
+      id: e.id,
+      href: `/intel/${e.id}/`,
+      titleZh: e.titleZh,
+      titleOriginal: e.sources.map((s) => s.titleOriginal).join(" "),
+      summaryZh: [e.summaryZh, spatialText].filter(Boolean).join("\n"),
+      body: spatialText,
+      category: e.category,
+      tags: e.tags,
+      grade: e.credibility,
+      verification: verificationOf(e),
+      updatedAt: e.updatedAt,
+      warnings: getPublishWarnings(e),
+    };
+  });
   return [...guides, ...intel, ...getCommunityDocs()];
 }
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryList } from "@/components/EntryList";
-import { visibleCategories } from "@/lib/categories";
 import { getPublicEntries } from "@/lib/data";
 import { getPublicGuides } from "@/lib/guides";
 import { CATEGORIES } from "@/lib/types";
@@ -10,8 +9,9 @@ import { CATEGORIES } from "@/lib/types";
 type Props = { params: Promise<{ slug: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () =>
-  visibleCategories([...getPublicEntries(), ...getPublicGuides()]).map((c) => ({ slug: c.slug }));
+// Static export requires at least one generated path even when no category
+// currently has publishable entries. Empty categories stay unlinked and out of sitemap.
+export const generateStaticParams = () => CATEGORIES.map((category) => ({ slug: category.slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

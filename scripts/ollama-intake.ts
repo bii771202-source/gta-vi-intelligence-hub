@@ -13,6 +13,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 async function askOllama(title: string, content: string, sourceRef: string) {
   const prompt = `你是 GTA VI 情報整理器。只能根據提供的文章內容回答，不可使用常識補充、不可推測、不可捏造遊戲機制或來源。
+不得臆造地點名稱、地點關係、地圖內容或座標；文章未明確提供的地點與地圖資訊不要補寫。
 請輸出一個 JSON 物件，欄位必須完全符合以下格式：
 {
   "titleZh": "繁體中文標題",
