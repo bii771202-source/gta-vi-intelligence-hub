@@ -208,6 +208,8 @@ type PublishStep = {
 /** 回傳不得發布的原因；可以發布則回傳 null。 */
 export function publishBlocker(item: {
   credibility: Grade;
+  testRecords?: { platform: string; gameVersion: string; testedAt: string; steps: string[] }[];
+  humanReviewed?: boolean;
   contentNature?: ContentNature;
   verificationStatus?: VerificationStatus;
   expired?: unknown;
@@ -219,6 +221,14 @@ export function publishBlocker(item: {
 }): string | null {
   if (!(PUBLISHED_GRADES as readonly Grade[]).includes(item.credibility)) {
     return `${item.credibility} 級不收錄`;
+  }
+  if (item.credibility === "A") {
+    if (!item.testRecords || item.testRecords.length === 0) {
+      return "A 級資料缺少平台、版本與實測步驟紀錄";
+    }
+    if (item.humanReviewed !== true) {
+      return "A 級實測紀錄尚未經人工審核";
+    }
   }
   if (item.expired) return "已過期的資料不收錄";
   if (

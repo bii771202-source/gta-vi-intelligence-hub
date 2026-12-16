@@ -12,7 +12,7 @@ export function ResultList({ docs, compact = false }: { docs: SiteDoc[]; compact
             {d.grade ? (
               <GradeBadge grade={d.grade} />
             ) : (
-              <span className="grid size-7 shrink-0 place-items-center bg-line text-xs" aria-hidden="true">攻</span>
+              <span className="grid size-7 shrink-0 place-items-center bg-line text-xs" aria-hidden="true">{d.type === "community" ? "社" : "攻"}</span>
             )}
             <span className="min-w-0">
               <span className="block font-bold group-hover:text-signal">{d.titleZh}</span>
@@ -27,11 +27,11 @@ export function ResultList({ docs, compact = false }: { docs: SiteDoc[]; compact
                 </span>
               )}
               <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
-                <span className="text-paper">{d.type === "guide" ? "攻略" : "情報"}</span>
+                <span className="text-paper">{d.type === "guide" ? "攻略" : d.type === "community" ? "社群情報" : "情報"}</span>
                 <span>{CATEGORIES.find((c) => c.slug === d.category)?.name ?? d.category}</span>
-                <span>{d.type === "intel" ? `查證：${d.verification}` : d.verification}</span>
+                <span>{d.type === "community" ? "未核實・Muse.ai 社群摘要" : d.type === "intel" ? `查證：${d.verification}` : d.verification}</span>
                 <span>
-                  更新 <time dateTime={d.updatedAt}>{d.updatedAt}</time>
+                  {d.dateLabel ?? <>更新 <time dateTime={d.updatedAt}>{d.updatedAt}</time></>}
                 </span>
               </span>
             </span>

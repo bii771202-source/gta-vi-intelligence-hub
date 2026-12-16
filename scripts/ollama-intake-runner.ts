@@ -1,0 +1,252 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import {
+  rawSchema,
+  intakeAiSchema,
+  entrySchema,
+  type Source,
+} from "../src/lib/types.ts";
+import type { ArticleContent } from "./article.ts";
+import type { InboxItem } from "./lib.ts";
+import {
+  inferContentNature,
+  moveFileExclusive,
+  plainUrl,
+  quarantineFileExclusive,
+} from "./ollama-intake-core.ts";
+
+const MODEL = "qwen2.5:3b";
+
+export interface OllamaIntakeDependencies {
+  root: string;
+  inbox: string;
+  processed: string;
+  quarantine: string;
+  sources: Source[];
+  findDuplicate(url: string, title: string, excludeFile: string): string | null;
+  fetchArticle(url: string): Promise<ArticleContent>;
+  generate(
+    title: string,
+    content: string,
+    sourceRef: string,
+  ): Promise<Record<string, unknown>>;
+  today(): string;
+}
+
+export interface OllamaIntakeResult {
+  name: string;
+  status: "processed" | "quarantined";
+  id?: string;
+  reason?: string;
+}
+
+function slug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48)
+    .replace(/-+$/g, "") || "item";
+}
+
+function sourceFor(
+  url: string,
+  sources: Source[],
+  requested?: string,
+): Source {
+  const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  const matches = sources.filter((source) => {
+    if (requested && source.id !== requested) return false;
+    try {
+      return new URL(plainUrl(source.homepage))
+        .hostname.toLowerCase()
+        .replace(/^www\./, "") === host;
+    } catch {
+      return false;
+    }
+  });
+
+  if (matches.length !== 1) {
+    throw new Error(`網址網域無法唯一配對已登錄來源：${host}`);
+  }
+
+  return matches[0]!;
+}
+
+function parseWithContext<T>(stage: string, parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`[${stage}] ${detail}`);
+  }
+}
+
+function writeExclusive(file: string, value: unknown): void {
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n", {
+    flag: "wx",
+  });
+}
+
+export async function processIntakeFile(
+  name: string,
+  dependencies: OllamaIntakeDependencies,
+): Promise<string> {
+  const inboxPath = path.join(dependencies.inbox, name);
+  const item = JSON.parse(
+    fs.readFileSync(inboxPath, "utf8"),
+  ) as InboxItem;
+
+  if (!item.url || !item.titleOriginal || !item.retrievedAt) {
+    throw new Error("Inbox 缺少必要欄位 url、titleOriginal 或 retrievedAt。");
+  }
+
+  const articleUrl = plainUrl(item.url);
+  const url = new URL(articleUrl);
+
+  if (url.protocol !== "https:") {
+    throw new Error("只接受 HTTPS 文章網址。");
+  }
+
+  const source = sourceFor(articleUrl, dependencies.sources, item.sourceId);
+  const duplicate = dependencies.findDuplicate(
+    articleUrl,
+    item.titleOriginal,
+    name,
+  );
+
+  if (duplicate) {
+    throw new Error(`重複情報，拒絕匯入：${duplicate}`);
+  }
+
+  const article = await dependencies.fetchArticle(articleUrl);
+
+  if (article.content.trim().length < 500) {
+    throw new Error("文章全文不足 500 字元。");
+  }
+
+  const sourceRef = `${source.id}-${slug(article.title)}-${slug(item.retrievedAt)}`;
+  const id = `intake-${slug(sourceRef)}`;
+
+  const raw = parseWithContext("rawSchema", () => rawSchema.parse({
+    id,
+    sources: [{
+      sourceId: source.id,
+      sourceRef,
+      titleOriginal: article.title,
+      url: article.url,
+      language: item.language || "en",
+      publishedAt: item.publishedAt ?? null,
+      retrievedAt: item.retrievedAt,
+      readStatus: "full_content",
+    }],
+  }));
+
+  const generated = await dependencies.generate(
+    article.title,
+    article.content,
+    sourceRef,
+  );
+  const { category, tags, ...aiOutput } = generated;
+
+  const ai = parseWithContext("intakeAiSchema", () => intakeAiSchema.parse({
+    ...aiOutput,
+    id,
+    generatedBy: `Ollama ${MODEL}`,
+    generatedAt: dependencies.today(),
+  }));
+
+  for (const claim of ai.claims) {
+    if (
+      claim.sourceRefs.length !== 1 ||
+      claim.sourceRefs[0] !== sourceRef
+    ) {
+      throw new Error(`主張 ${claim.id} 引用了不存在或不允許的來源。`);
+    }
+  }
+
+  const meta = parseWithContext("entrySchema", () => entrySchema.parse({
+    id,
+    category,
+    tags,
+    credibility: "C",
+    credibilityReason:
+      `由本機 ${MODEL} 依據已讀取文章整理；尚未完成本站獨立實測，採保守 C 級。`,
+    prelaunch: false,
+    updatedAt: dependencies.today(),
+    chapter: "未標示",
+    contentNature: inferContentNature(ai.claims),
+  }));
+
+  const dataDirs = ["raw", "ai", "entries"];
+  for (const dir of dataDirs) {
+    fs.mkdirSync(path.join(dependencies.root, "data", dir), {
+      recursive: true,
+    });
+  }
+
+  const files = [
+    [path.join(dependencies.root, "data/raw", `${id}.json`), raw],
+    [path.join(dependencies.root, "data/ai", `${id}.json`), ai],
+    [path.join(dependencies.root, "data/entries", `${id}.json`), meta],
+  ] as const;
+
+  for (const [file] of files) {
+    if (fs.existsSync(file)) {
+      throw new Error(
+        `資料已存在，拒絕覆蓋：${path.relative(dependencies.root, file)}`,
+      );
+    }
+  }
+
+  const created: string[] = [];
+
+  try {
+    for (const [file, value] of files) {
+      writeExclusive(file, value);
+      created.push(file);
+    }
+
+    fs.mkdirSync(dependencies.processed, { recursive: true });
+    moveFileExclusive(inboxPath, path.join(dependencies.processed, name));
+  } catch (error) {
+    for (const file of created) {
+      fs.rmSync(file, { force: true });
+    }
+    throw error;
+  }
+
+  return id;
+}
+
+export async function runOllamaIntake(
+  dependencies: OllamaIntakeDependencies,
+): Promise<OllamaIntakeResult[]> {
+  if (!fs.existsSync(dependencies.inbox)) return [];
+
+  const files = fs.readdirSync(dependencies.inbox)
+    .filter((name) => name.endsWith(".json"));
+
+  const results: OllamaIntakeResult[] = [];
+
+  for (const name of files) {
+    try {
+      const id = await processIntakeFile(name, dependencies);
+      results.push({ name, status: "processed", id });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      fs.mkdirSync(dependencies.quarantine, { recursive: true });
+
+      quarantineFileExclusive(
+        path.join(dependencies.inbox, name),
+        path.join(dependencies.quarantine, name),
+        reason,
+      );
+
+      results.push({ name, status: "quarantined", reason });
+    }
+  }
+
+  return results;
+}

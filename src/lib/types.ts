@@ -176,6 +176,13 @@ export const entrySchema = z.strictObject({
   tags: z.array(z.string().min(1)),
   credibility: z.enum(GRADES),
   credibilityReason: z.string().min(1),
+  /** A 級實測紀錄；真人需記錄平台、版本與可重現步驟。 */
+  testRecords: z.array(z.strictObject({
+    platform: z.string().trim().min(1),
+    gameVersion: z.string().trim().min(1),
+    testedAt: date,
+    steps: z.array(z.string().trim().min(1)).min(1),
+  })).optional(),
   prelaunch: z.boolean(),
   updatedAt: date,
   /** 任務和彩蛋章節；不明時明確顯示未標示，不允許 AI 推測。 */

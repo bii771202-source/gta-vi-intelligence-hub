@@ -11,7 +11,7 @@ import { Markdown, safeUrl } from "../src/components/Markdown.tsx";
 
 const html = (source: string) => renderToStaticMarkup(createElement(Markdown, { source }));
 
-const TAGS = "h1 h2 h3 h4 h5 h6 p strong em del blockquote code pre ul ol li input table thead tbody tr th td a img hr br".split(" ");
+const TAGS = "h1 h2 h3 h4 h5 h6 p strong em del blockquote code pre ul ol li input table thead tbody tr th td a img hr br details summary span".split(" ");
 const ATTRS = ["href", "title", "src", "alt", "class", "start", "align", "type", "checked", "disabled", "readonly", "loading"];
 
 /** 輸出中的每個元素與屬性都必須在白名單內。React 會跳脫文字中的 < 與引號，所以可以這樣解析。 */
@@ -126,6 +126,15 @@ test("標題、強調、清單、表格、引用與程式碼正常呈現", () =>
   assert.equal(html("> 引用"), "<blockquote><p>引用</p></blockquote>");
   assert.equal(html('```js\n<script>a && "b"\n```'), '<pre><code class="language-js">&lt;script&gt;a &amp;&amp; &quot;b&quot;\n</code></pre>');
   assert.equal(html("`<b>` &amp; &copy;"), "<p><code>&lt;b&gt;</code> &amp; ©</p>");
+});
+
+test("暴雷文字預設收合，展開後仍以安全的 Markdown 元素呈現", () => {
+  const output = html(":::spoiler 結局劇透\n**主角存活**並達成[結局](https://example.com)。\n:::");
+  assert.equal(
+    output,
+    '<details><summary>結局劇透</summary><p><strong>主角存活</strong>並達成<a href="https://example.com">結局</a>。</p></details>',
+  );
+  assertSafe(output, "spoiler");
 });
 
 /** 對沒有原始 HTML 與危險網址的內容，畫面結構應和原本的 marked 輸出相同。 */

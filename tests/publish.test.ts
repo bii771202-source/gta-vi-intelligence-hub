@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { publishBlocker } from "../src/lib/publish.ts";
 
+const testRecords = [{
+  platform: "PS5",
+  gameVersion: "1.0.0",
+  testedAt: "2026-12-16",
+  steps: ["依照記錄重現一次"],
+}];
+
 test("S 到 D 級部分核實及未核實資料符合公開資格；已核實必須具備合格來源", () => {
   const officialSource = {
     sourceRef: "official-source-1",
@@ -16,6 +23,8 @@ test("S 到 D 級部分核實及未核實資料符合公開資格；已核實必
     assert.equal(
       publishBlocker({
         credibility,
+        ...(credibility === "A" ? { testRecords } : {}),
+        ...(credibility === "A" ? { humanReviewed: true } : {}),
         verificationStatus: "verified",
         sources: [officialSource],
       }),
@@ -25,13 +34,21 @@ test("S 到 D 級部分核實及未核實資料符合公開資格；已核實必
       publishBlocker({ credibility, verificationStatus: "partially_verified" }),
     );
     assert.equal(
-      publishBlocker({ credibility, verificationStatus: "unverified" }),
+      publishBlocker({
+        credibility,
+        ...(credibility === "A" ? { testRecords } : {}),
+        ...(credibility === "A" ? { humanReviewed: true } : {}),
+        verificationStatus: "unverified",
+      }),
       null,
     );
   }
 
-  assert.ok(
-    publishBlocker({ credibility: "A", verificationStatus: "verified" }),
+  assert.ok(publishBlocker({ credibility: "A", verificationStatus: "verified" }));
+  assert.ok(publishBlocker({ credibility: "A", verificationStatus: "verified", testRecords, sources: [officialSource] }));
+  assert.equal(
+    publishBlocker({ credibility: "A", verificationStatus: "verified", testRecords, humanReviewed: true, sources: [officialSource] }),
+    null,
   );
 });
 
@@ -99,6 +116,8 @@ test("兩個獨立且具資格的媒體來源可以支持 verified", () => {
   assert.equal(
     publishBlocker({
       credibility: "A",
+      testRecords,
+      humanReviewed: true,
       verificationStatus: "verified",
       sources,
     }),
@@ -191,6 +210,8 @@ test("未標示章節不要求章節來源", () => {
   assert.equal(
     publishBlocker({
       credibility: "A",
+      testRecords,
+      humanReviewed: true,
       verificationStatus: "unverified",
       category: "easter-eggs",
       chapter: "未標示",
@@ -202,6 +223,8 @@ test("未標示章節不要求章節來源", () => {
 test("任務和彩蛋填入章節時必須引用有效的直接來源", () => {
   const base = {
     credibility: "A" as const,
+    testRecords,
+    humanReviewed: true,
     verificationStatus: "verified" as const,
     category: "easter-eggs" as const,
     chapter: "第三章",
@@ -298,6 +321,8 @@ test("任務和彩蛋填入章節時必須引用有效的直接來源", () => {
 test("任務步驟必須引用唯一且可讀取的直接來源", () => {
   const base = {
     credibility: "A" as const,
+    testRecords,
+    humanReviewed: true,
     verificationStatus: "verified" as const,
     category: "main-missions" as const,
     steps: [{ title: "步驟一", sourceIds: ["mission-guide-step-1"] }],

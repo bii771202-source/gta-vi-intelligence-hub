@@ -15,11 +15,12 @@ export interface SearchDoc {
 
 /** 全站搜尋結果：情報與攻略共用。 */
 export interface SiteDoc extends SearchDoc {
-  type: "intel" | "guide";
+  type: "intel" | "guide" | "community";
   href: string;
   verification: string;
   updatedAt: string;
   warnings?: string[];
+  dateLabel?: string;
 }
 
 const fold = (s: string) => s.normalize("NFKC").toLowerCase();

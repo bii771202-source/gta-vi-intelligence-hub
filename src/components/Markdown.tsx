@@ -7,6 +7,27 @@
 import { Fragment, type ReactNode } from "react";
 import { marked, type Token, type Tokens } from "marked";
 
+marked.use({
+  extensions: [{
+    name: "spoiler",
+    level: "block",
+    start(source) {
+      const index = source.search(/^:::spoiler(?:\s|$)/m);
+      return index < 0 ? undefined : index;
+    },
+    tokenizer(source) {
+      const match = /^:::spoiler(?:\s+([^\n]+))?\n([\s\S]*?)\n:::(?:\n|$)/.exec(source);
+      if (!match) return undefined;
+      return {
+        type: "spoiler",
+        raw: match[0],
+        title: match[1] || "劇情暴雷，點擊顯示",
+        tokens: this.lexer.blockTokens(match[2]!),
+      } as Token;
+    },
+  }],
+});
+
 const PROTOCOLS = { link: ["https", "http", "mailto"], image: ["https"] } as const;
 
 /** 可放行的網址回傳編碼後字串，否則回傳 null。沒有通訊協定的站內相對路徑可放行。 */
@@ -69,6 +90,15 @@ function node(token: Token): ReactNode {
       return <em>{render(token.tokens!)}</em>;
     case "del":
       return <del>{render(token.tokens!)}</del>;
+    case "spoiler": {
+      const spoiler = token as Token & { title: string; tokens: Token[] };
+      return (
+        <details>
+          <summary>{decode(spoiler.title)}</summary>
+          {render(spoiler.tokens)}
+        </details>
+      );
+    }
     case "blockquote":
       return <blockquote>{render(token.tokens!)}</blockquote>;
     case "codespan":
@@ -129,8 +159,8 @@ function node(token: Token): ReactNode {
       const src = safeUrl(decode(image.href), "image");
       const alt = decode(image.text);
       // 靜態輸出沒有圖片最佳化服務，使用原生 img。
-      // eslint-disable-next-line @next/next/no-img-element
       // lazy 同時避免 React 產生 preload，讓圖片不會在讀者打開攻略前就被其他頁面抓取。
+      // eslint-disable-next-line @next/next/no-img-element
       return src ? <img loading="lazy" src={src} alt={alt} title={image.title ? decode(image.title) : undefined} /> : alt;
     }
     default:

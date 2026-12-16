@@ -9,8 +9,21 @@ import { getPublicEntries } from "@/lib/data";
 import { getPublicGuides } from "@/lib/guides";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://bii771202-source.github.io/gta-vi-intelligence-hub"),
   title: { default: "GTA VI Intelligence Hub｜GTA 6 中文攻略與彩蛋資料庫", template: "%s｜GTA VI Intelligence Hub" },
   description: "附來源與可信度分級的 GTA VI 繁體中文攻略、彩蛋與實用技巧資料庫（非官方玩家網站）。",
+  openGraph: {
+    title: "GTA VI Intelligence Hub｜GTA 6 中文攻略與彩蛋資料庫",
+    description: "附來源與可信度分級的 GTA VI 繁體中文攻略、彩蛋與實用技巧資料庫（非官方玩家網站）。",
+    type: "website",
+    images: [{
+      url: "opengraph-image.png",
+      width: 1200,
+      height: 630,
+      alt: "GTA VI Intelligence Hub — guides, secrets, and gameplay reference",
+    }],
+  },
+  twitter: { card: "summary_large_image", images: ["opengraph-image.png"] },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

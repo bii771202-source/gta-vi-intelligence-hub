@@ -12,6 +12,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPaths = [
     "",
     "/search",
+    "/community",
+    "/characters",
+    "/vehicles",
+    "/weapons",
+    "/locations",
     "/map",
     "/credibility",
     "/sources",

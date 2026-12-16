@@ -11,10 +11,12 @@
 | 來源 | 第一階段 | 之後 |
 |---|---|---|
 | Rockstar 官網、支援頁 | 人工整理 | 尚未確認有官方 RSS；不爬取 |
-| 提供 RSS/Atom 的網站 | `import-feed`（確認條款後啟用） | 排程匯入 |
+| 提供 RSS/Atom 的網站 | `import-feed`（確認條款後啟用） | GitHub Actions 每週二、週五排程匯入，新增候選只開 PR，不會自動發布 |
 | Reddit | 人工提交網址 | 官方 Data API，需申請並遵守其條款 |
 | YouTube | 人工提交網址 | YouTube Data API（有配額） |
 | Threads / Instagram | 人工提交網址 | Meta 官方 API；公開內容搜尋受權限與審核限制，不保證可取得 |
 | Google 搜尋 | 人工查找 | 不爬取搜尋結果頁 |
 
 串接任何 API 前，重新閱讀當時的條款。金鑰只放 GitHub Actions Secrets，絕不寫進 repo 或前端。
+
+自動 Feed 匯入目前全部停用。啟用某來源前，需先確認其條款允許 RSS 自動讀取；工作流只保存標題、網址、日期等中繼資料，PR 內容仍須人工審核。
