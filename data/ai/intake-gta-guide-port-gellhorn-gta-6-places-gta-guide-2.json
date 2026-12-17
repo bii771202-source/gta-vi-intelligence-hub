@@ -1,0 +1,17 @@
+{
+  "id": "intake-gta-guide-port-gellhorn-gta-6-places-gta-guide-2",
+  "titleZh": "蓋爾霍恩港的地理位置",
+  "summaryZh": "蓋爾霍恩港 是 Grand Theft Auto VI 中的一座城市，位於 雷歐奈達州 的西部 Kelly 縣。該地擁有商業和工業基礎設施，包括密集的森林、開闊的草地和起伏的地形。值得注意的地方包括一個典當店、一家酒館、Crossroad Park Minimall 購物中心、Bocamar 橋、Delights 舞廳和一個港口。",
+  "claims": [
+    {
+      "id": "port-gellhorn-city-in-grand-theft-auto-vi",
+      "text": "蓋爾霍恩港 是 Grand Theft Auto VI 中的一座城市。",
+      "sourceRefs": [
+        "gta-guide-port-gellhorn-gta-6-places-gta-guide-2026-12-17"
+      ],
+      "contentNature": "factual_claim"
+    }
+  ],
+  "generatedBy": "Ollama qwen2.5:3b",
+  "generatedAt": "2026-12-17"
+}

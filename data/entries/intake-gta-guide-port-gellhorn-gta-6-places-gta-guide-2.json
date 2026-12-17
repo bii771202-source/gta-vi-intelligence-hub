@@ -1,0 +1,32 @@
+{
+  "id": "intake-gta-guide-port-gellhorn-gta-6-places-gta-guide-2",
+  "category": "locations",
+  "tags": [
+    "Port Gellhorn"
+  ],
+  "credibility": "C",
+  "credibilityReason": "由本機 qwen2.5:3b 依據已讀取文章整理；尚未完成本站獨立實測，採保守 C 級。",
+  "locations": [
+    "Port Gellhorn"
+  ],
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "Port Gellhorn",
+      "sourceRef": "gta-guide-port-gellhorn-gta-6-places-gta-guide-2026-12-17",
+      "evidenceQuote": "Port Gellhorn — city in Grand Theft Auto VI , located in Kelly County in the western part of Leonida ."
+    }
+  ],
+  "locationTranslations": [
+    {
+      "original": "Port Gellhorn",
+      "traditionalChinese": "蓋爾霍恩港",
+      "kind": "proper_name",
+      "spatialValue": "Port Gellhorn"
+    }
+  ],
+  "prelaunch": false,
+  "updatedAt": "2026-12-17",
+  "chapter": "未標示",
+  "contentNature": "factual_claim"
+}
