@@ -1,0 +1,70 @@
+# 本機單次自動化
+
+用 `npm run automation:status` 唯讀查看上次結果及目前 launchd 狀態。首次執行前 lastRun 為 null。部署資訊來自上次執行時的 GitHub Actions 唯讀查詢，查詢失敗時 previous 保留最近可用結果。
+
+`npm run automation:run` 只執行一輪。執行前確認 data/inbox 頂層的 JSON 都可處理。Muse 候選、processed 和 quarantine 子目錄不會被掃描。RSS 來源預設全停用。本機 Ollama 必須已有 qwen2.5:3b，模型檢查失敗時會保留待處理檔案。
+
+成功匯入的資料會寫入本機正式資料夾並觸發建置。失敗或重複項目會隔離，可在 lastRun.analysis.errors 查看原因。published 表示本機寫入筆數。流程不會提交、推送、部署或安裝排程。
+
+沒有新資料時只跑 validate。若建置失敗，修正問題後重跑同一指令，.automation/build.pending 會觸發補建。狀態及逐次紀錄保存在 .automation/status.json 和 .automation/automation.log。
+
+## Muse 本機匯入與影片
+
+[指定網站](https://muse.ai/) 目前介紹 Meta 個人助理，[條款頁](https://muse.ai/terms) 需要登入。尚未確認免費影片 API、匯出權限或自動讀取授權。本流程不登入 Muse，也不連線下載影片。若要遠端同步，需先提供正確產品的官方免費介面文件、帳號可用權限和唯讀授權。請勿把憑證貼到匯出檔或 Git。
+
+把合法取得的 JSON 放進 `.automation/muse/exports/`，每次 `npm run automation:run` 掃描一次。可先用其他副檔名寫完，再改為 .json。沿用本專案 items、videos 陣列格式，可分檔。以下為合成格式範例。
+
+```json
+{
+  "videos": [{
+    "video_id": "demo",
+    "titleOriginal": "Synthetic example",
+    "description": "Synthetic test only",
+    "url": "https://example.org/demo",
+    "subtitles": [{"start": "00:01", "text": "The town of QA Harbor is on the map."}],
+    "translations": {"QA Harbor": "測試港"},
+    "chapters": [{"timestamp": "00:00", "title": "Intro"}]
+  }]
+}
+```
+
+保留 ID、原始 metadata、網址及標題。影片可附 description、subtitles、captions、transcript、chapters、segments。字幕欄位可直接放 SRT 或 WebVTT 文字。文字每批最多 4000 個字元，跨片段引句不採用。地點和地圖候選沿用逐字證據與語境檢查，保留英文、時間戳及來源類型。優先保留匯出檔的繁中對照，模型暫譯標為不確定，沒有譯名則留空。標題只供識別。字幕、描述及章節均為文字證據。
+
+qwen2.5:3b 僅處理文字。macOS 使用內建 Apple Vision OCR，需有 Swift 命令列工具。把有權處理的 PNG 或 JPEG 放進 .automation/muse/frames/。影片影格命名為「影片ID--毫秒.png」，如 demo--1250.png。其他檔名視為獨立圖片，時間留空。單張上限 16 MiB。影格時間由提供者標明。工具不下載影片，不接受匯出檔指定任意檔案，也不解析縮圖。
+
+OCR 只接受同一畫面可讀的 MAP、區域文字（Region、Area、District）和標記文字（Map Marker、Map Pin、Marker、Waypoint），區域與標記需以冒號分隔名稱。只記錄約略區域，不從圖示推算座標。內建小型詞表提供暫譯，其餘保留英文。結果、信心值、引句及 SHA-256 存在 .automation/muse/frame-quarantine/。文字不足時隔離。執行錯誤下次重試。所有 Muse 及圖片結果只供審核。
+
+版本按 ID 或正規化網址及內容雜湊去重。原檔保留，候選分版寫入 `.automation/muse/quarantine/`，不進入正式情報或 Inbox。進度及最後成功掃描時間在 `.automation/muse/progress.json`。檔案解析失敗會有限重試，離線或中斷後下次掃描會跳過已存入的版本。修正錯誤檔或模型連線後重跑。舊 data/muse 資料不自動遷移。
+
+## macOS 使用者排程
+
+先在專案根目錄執行 `npm run automation:agent -- verify`。只在 .automation 產生設定並用 plutil 檢查。範本使用 /usr/local/bin 下的 node、npm、ollama，若換機需核對路徑。排程直接用絕對路徑啟動 npm，不讀 shell 啟動檔。
+
+| 操作 | 指令 |
+|---|---|
+| 安裝，預設停用 | `npm run automation:agent -- install 60` |
+| 啟用 | `npm run automation:agent -- enable` |
+| 查看安裝及載入狀態 | `npm run automation:agent -- status` |
+| 停用 | `npm run automation:agent -- disable` |
+| 移除設定，保留紀錄 | `npm run automation:agent -- remove` |
+
+週期以分鐘計，省略時為 60。改週期先停用並移除，再安裝及啟用。先確認沒有進行中的作業再停用。loaded 代表已載入，active 表示當下正在執行。標準輸出與錯誤分別寫入 .automation/launchd.log 及 launchd-error.log。使用同一把 runner 鎖。Mac 睡眠、關機或使用者未登入時無法持續處理，恢復後等下一輪或手動執行，不保證補跑每個錯過的時段。排程不啟動 Ollama 伺服器，只使用 127.0.0.1:11434。離線時檢查失敗會保留未處理的 Inbox。
+
+## 自動發布與復原
+
+在獨立 main 副本操作。授權只對設定中指明的絕對路徑有效。未設定時停用。完成網站版本驗證後，在該副本執行以下指令一次。
+
+```sh
+mkdir -p .automation
+node -e 'require("node:fs").writeFileSync(".automation/release.json",JSON.stringify({enabled:true,policy:"validated-intake-v1",root:process.cwd()}),{flag:"wx",mode:0o600})'
+```
+
+停用遠端寫入可執行 `mv .automation/release.json .automation/release.paused`，恢復執行 `mv .automation/release.paused .automation/release.json`。請勿在停用期間將資料手工放進正式目錄。停用時產生的本機資料不會自動追認。執行中的 Git 推送無法撤回。
+
+把來源網址透過現有 add-url 寫到此副本的 data/inbox/。每輪只接受既有流程通過 schema、來源及逐字空間驗證後新建的 intake 三件組。內容門檻維持有效 locations 或 mapInfo，攻略規則未變。程式使用記憶體中的資料與 HEAD 生成 .automation/batch.json，驗證路徑與 SHA-256，執行完整 npm run check，重新比對後才提交。無須逐批核准。其他改動或遠端分歧會停止寫入。不要自行編輯批次檔或提交私人目錄。歷史清單在 .automation/manifest-*.json。
+
+推送後既有 Actions 負責建置和部署。下一輪按提交 SHA 查詢執行結果並驗證正式首頁、sitemap、情報頁、搜尋、隔離頁及 CSS、JS 路徑。查看 lastRun.publication 和 .automation/verified-*.json。submitted 或 waiting 仍未驗證完成。部署失敗不清除現有網站。若已部署後才發現驗證失敗，工具不會自動回滾，須由維護者決定復原版本。
+
+推送失敗時先停用寫入，核對本機 HEAD、遠端 main、Actions 執行紀錄和 .automation/pages.pending.json。若已有提交，保留紀錄供下一輪唯讀查詢，禁止重複提交或強制推送。若遠端未收到提交且基準未變，啟用狀態下下一輪會重新驗證並重試同一提交。若兩端分歧，先停用並人工整合，不要強推。若鎖檔損壞，先確認沒有 runner 存活，再移走損壞鎖檔。有效但已離線的 PID 會自動回收。
+
+`npm run automation:e2e` 會在系統暫存目錄建立獨立副本，以合成文章測試本機模型、正式資料生成、頁面、搜尋和隔離。無地點與虛構地點使用受控模型輸出。測試停用真實來源、發布和部署查詢。

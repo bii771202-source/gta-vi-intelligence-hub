@@ -32,6 +32,7 @@ export interface OllamaIntakeDependencies {
     content: string,
     sourceRef: string,
   ): Promise<Record<string, unknown>>;
+  recordBatch?(id: string, rows: readonly (readonly [string, unknown])[]): void;
   today(): string;
 }
 
@@ -153,6 +154,9 @@ export async function processIntakeFile(
   const spatial = parseWithContext("spatialCandidates", () =>
     validateSpatialCandidates(spatialCandidates ?? [], article.content),
   );
+  if (spatial.length === 0) {
+    throw new Error("原文沒有可驗證的 locations 或 mapInfo；資料已隔離，不建立正式情報檔。 ");
+  }
 
   const ai = parseWithContext("intakeAiSchema", () => intakeAiSchema.parse({
     ...aiOutput,
@@ -229,6 +233,7 @@ export async function processIntakeFile(
     }
 
     fs.mkdirSync(dependencies.processed, { recursive: true });
+    dependencies.recordBatch?.(id, files);
     moveFileExclusive(inboxPath, path.join(dependencies.processed, name));
   } catch (error) {
     for (const file of created) {

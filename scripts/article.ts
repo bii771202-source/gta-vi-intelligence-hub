@@ -1,4 +1,5 @@
 import { parse } from "parse5";
+import { isTransientIoError, RetryableRequestError, withRetry } from "./retry.ts";
 
 const ALLOWED_ARTICLE_HOSTS = new Set([
   "mmoculture.com",
@@ -187,18 +188,21 @@ export function extractArticle(html: string): {
 export async function fetchArticle(url: string): Promise<ArticleContent> {
   const validatedUrl = validateArticleUrl(url);
 
-  const response = await fetch(validatedUrl, {
-    headers: {
-      "user-agent": "gta-vi-intelligence-hub article reader",
-      accept: "text/html",
-    },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    redirect: "error",
-  });
-
-  if (!response.ok) {
-    throw new Error(`文章讀取失敗：HTTP ${response.status}`);
-  }
+  const response = await withRetry(async () => {
+    const result = await fetch(validatedUrl, {
+      headers: {
+        "user-agent": "gta-vi-intelligence-hub article reader",
+        accept: "text/html",
+      },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      redirect: "error",
+    });
+    if (result.status === 429 || result.status >= 500) {
+      throw new RetryableRequestError(`文章讀取暫時失敗：HTTP ${result.status}`);
+    }
+    if (!result.ok) throw new Error(`文章讀取失敗：HTTP ${result.status}`);
+    return result;
+  }, { shouldRetry: isTransientIoError });
 
   const contentType = response.headers.get("content-type") ?? "";
 

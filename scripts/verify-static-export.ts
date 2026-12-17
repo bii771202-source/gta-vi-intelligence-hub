@@ -119,3 +119,8 @@ for (const file of htmlFiles) {
 }
 
 console.log(`靜態輸出驗證通過：${entries.length} 筆公開情報頁、${categories.length} 個分類頁、${guides.length} 篇攻略；sitemap ${sitemapUrls.length} 個 URL；檢查 ${htmlFiles.length} 份 HTML。basePath=${BASE_PATH || "(empty)"}`);
+
+// Bind the deployed static artifact to the Actions checkout, without exposing local state.
+if (process.env.GITHUB_ACTIONS === "true" && /^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA ?? "")) {
+  fs.writeFileSync(path.join(OUT, "version.json"), JSON.stringify({ sha: process.env.GITHUB_SHA }));
+}

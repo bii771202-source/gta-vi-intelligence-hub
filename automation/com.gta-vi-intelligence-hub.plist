@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>com.gta-vi-intelligence-hub</string>
+<key>ProgramArguments</key><array>
+<string>/usr/local/bin/node</string><string>/usr/local/bin/npm</string>
+<string>run</string><string>automation:run</string>
+</array>
+<key>WorkingDirectory</key><string>__ROOT__</string>
+<key>EnvironmentVariables</key><dict>
+<key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+<key>OLLAMA_HOST</key><string>127.0.0.1:11434</string>
+</dict>
+<key>StartInterval</key><integer>3600</integer>
+<key>StandardOutPath</key><string>__ROOT__/.automation/launchd.log</string>
+<key>StandardErrorPath</key><string>__ROOT__/.automation/launchd-error.log</string>
+</dict></plist>

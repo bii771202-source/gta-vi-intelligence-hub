@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -99,7 +100,7 @@ function extractExternalSources(summary: unknown, socialUrl: string | null) {
   return [...sources.values()];
 }
 
-function convertSocial(items: unknown[]) {
+export function convertSocial(items: unknown[]) {
   const records = items.map((value, index) => {
     const item = asObject(value, `社群第 ${index + 1} 筆`);
     const platform = item.platform;
@@ -154,7 +155,7 @@ function convertSocial(items: unknown[]) {
   return records;
 }
 
-function convertVideos(videos: unknown[]) {
+export function convertVideos(videos: unknown[]) {
   return videos.map((value, index) => {
     const video = asObject(value, `影片第 ${index + 1} 筆`);
     const url = unwrapUrl(video.url);
@@ -280,7 +281,7 @@ function main() {
   console.log("正式 claims：0；正式情報：0；發布：0");
 }
 
-try {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) try {
   main();
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

@@ -25,6 +25,7 @@ export interface FeedImportDependencies {
 export interface FeedImportResult {
   name: string;
   added: number;
+  duplicates: number;
   error?: string;
 }
 
@@ -81,6 +82,7 @@ export async function runFeedImport(
         results.push({
           name: feed.name,
           added: 0,
+          duplicates: 0,
           error: `HTTP ${response.status}`,
         });
         continue;
@@ -94,6 +96,7 @@ export async function runFeedImport(
       }
 
       let added = 0;
+      let duplicates = 0;
 
       for (const item of items) {
         if (item.title.length > MAX_TITLE_LENGTH) continue;
@@ -107,7 +110,10 @@ export async function runFeedImport(
         const feedHost = new URL(feed.url).hostname.replace(/^www\./i, "");
         const itemHost = new URL(item.url).hostname.replace(/^www\./i, "");
         if (itemHost !== feedHost && !itemHost.endsWith(`.${feedHost}`)) continue;
-        if (dependencies.findDuplicate(item.url, item.title)) continue;
+        if (dependencies.findDuplicate(item.url, item.title)) {
+          duplicates++;
+          continue;
+        }
 
         dependencies.saveToInbox({
           url: item.url,
@@ -123,12 +129,13 @@ export async function runFeedImport(
         added++;
       }
 
-      results.push({ name: feed.name, added });
+      results.push({ name: feed.name, added, duplicates });
     } catch (error) {
       // 單一來源失敗只記錄該來源，不影響後續來源。
       results.push({
         name: feed.name,
         added: 0,
+        duplicates: 0,
         error: errorMessage(error),
       });
     }

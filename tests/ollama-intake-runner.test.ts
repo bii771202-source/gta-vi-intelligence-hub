@@ -1,3 +1,5 @@
+import { recorder, batchFile } from "../scripts/intake-policy.ts";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -58,9 +60,9 @@ function fixture(options: {
 
   const article: ArticleContent = {
     title: "Example GTA VI article",
-    content: options.articleContent ?? "GTA VI article content. ".repeat(
+    content: options.articleContent ?? `${"The town of Port Gellhorn is located in Leonida. "}${"GTA VI article content. ".repeat(
       options.articleLength === undefined ? 30 : options.articleLength,
-    ),
+    )}`,
     url: item.url,
   };
 
@@ -88,7 +90,11 @@ function fixture(options: {
           sourceRefs: [options.generatedSourceRef ?? sourceRef],
           contentNature: "factual_claim",
         }],
-        ...(options.spatialCandidates === undefined ? {} : { spatialCandidates: options.spatialCandidates }),
+        spatialCandidates: options.spatialCandidates ?? [{
+          field: "locations",
+          value: "Port Gellhorn",
+          evidenceQuote: "The town of Port Gellhorn is located in Leonida.",
+        }],
       };
     },
     today: () => today,
@@ -135,9 +141,20 @@ test("端到端：逐字來源地點進入 metadata、符合發布規則並可�
     spatialCandidates: [{ field: "locations", value: "Port Gellhorn", evidenceQuote: quote }],
   });
   try {
+    const root = fs.realpathSync(f.root);
+    fs.mkdirSync(path.join(root, ".automation"));
+    fs.writeFileSync(path.join(root, ".automation/release.json"), JSON.stringify({ enabled: true, policy: "validated-intake-v1", root }));
+    const record = recorder(root, () => "a".repeat(40))!;
+    f.dependencies.recordBatch = (id, rows) => record(id, rows.map(([file, value]) => [fs.realpathSync(file), value]));
     const [result] = await runOllamaIntake(f.dependencies);
     assert.equal(result?.status, "processed");
     const id = result!.id!;
+    const batch = JSON.parse(fs.readFileSync(batchFile(root), "utf8"));
+    assert.equal(batch.head, "a".repeat(40));
+    assert.equal(Object.keys(batch.files).length, 3);
+    for (const [name, digest] of Object.entries(batch.files)) {
+      assert.equal(createHash("sha256").update(fs.readFileSync(path.join(root, name))).digest("hex"), digest);
+    }
     const meta = JSON.parse(fs.readFileSync(path.join(f.root, "data/entries", `${id}.json`), "utf8"));
     const ai = JSON.parse(fs.readFileSync(path.join(f.root, "data/ai", `${id}.json`), "utf8"));
     const raw = JSON.parse(fs.readFileSync(path.join(f.root, "data/raw", `${id}.json`), "utf8"));
@@ -167,19 +184,22 @@ test("端到端：逐字來源地點進入 metadata、符合發布規則並可�
 });
 
 test("無有效空間資訊不發布；虛構引句會被隔離", async () => {
-  const noSpatial = fixture();
+  const noSpatial = fixture({ spatialCandidates: [] });
   try {
     const [result] = await runOllamaIntake(noSpatial.dependencies);
-    assert.equal(result?.status, "processed");
-    const meta = JSON.parse(fs.readFileSync(path.join(noSpatial.root, "data/entries", `${result!.id}.json`), "utf8"));
-    assert.notEqual(publishBlocker(meta), null);
+    assert.equal(result?.status, "quarantined");
+    assert.match(result?.reason ?? "", /沒有可驗證的 locations 或 mapInfo/);
+    assert.equal(fs.existsSync(path.join(noSpatial.root, "data/entries")), false);
+    assert.ok(fs.existsSync(path.join(noSpatial.quarantine, "item.json")));
   } finally {
     noSpatial.cleanup();
   }
 
-  const fabricated = fixture({ spatialCandidates: [{
-    field: "locations", value: "Vice City", evidenceQuote: "Vice City is the setting of GTA VI.",
-  }] });
+  const fabricated = fixture({
+    spatialCandidates: [{
+      field: "locations", value: "Vice City", evidenceQuote: "Vice City is the setting of GTA VI.",
+    }]
+  });
   try {
     const [result] = await runOllamaIntake(fabricated.dependencies);
     assert.equal(result?.status, "quarantined");

@@ -3,8 +3,11 @@
  * 只讀取網站主動提供的 feed，且只保存標題、網址、日期，不抓內文。
  */
 import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { runFeedImport, type FeedConfig } from "./import-feed-core.ts";
 import { findDuplicate, saveToInbox, today } from "./lib.ts";
+import { isTransientIoError, RetryableRequestError, withRetry } from "./retry.ts";
 
 
 /** 只允許已核准的固定 RSS 網域。 */
@@ -69,28 +72,32 @@ async function readFeedText(response: Response): Promise<string> {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-const feeds = JSON.parse(
-  fs.readFileSync("data/feeds.json", "utf8"),
-) as FeedConfig[];
+export async function runImportFeed() {
+  const feeds = JSON.parse(fs.readFileSync("data/feeds.json", "utf8")) as FeedConfig[];
+  const sourceIds = new Set(
+    (JSON.parse(fs.readFileSync("data/sources.json", "utf8")) as { id: string }[])
+      .map((source) => source.id),
+  );
 
-const sourceIds = new Set(
-  (JSON.parse(fs.readFileSync("data/sources.json", "utf8")) as { id: string }[])
-    .map((source) => source.id),
-);
+  if (!feeds.some((feed) => feed.enabled)) {
+    console.log("data/feeds.json 沒有啟用的來源；本次沒有發出 feed 網路請求。");
+  }
 
-if (!feeds.some((feed) => feed.enabled)) {
-  console.log("data/feeds.json 沒有啟用的來源。確認條款允許後，把 enabled 設為 true。");
-}
-
-const results = await runFeedImport(feeds, sourceIds, {
+  return runFeedImport(feeds, sourceIds, {
   fetchFeed: async (url) => {
     validateFeedUrl(url);
 
-    const response = await fetch(url, {
-      headers: { "user-agent": "gta-vi-intelligence-hub feed reader" },
-      signal: AbortSignal.timeout(20_000),
-      redirect: "error",
-    });
+      const response = await withRetry(async () => {
+        const result = await fetch(url, {
+          headers: { "user-agent": "gta-vi-intelligence-hub feed reader" },
+          signal: AbortSignal.timeout(20_000),
+          redirect: "error",
+        });
+        if (result.status === 429 || result.status >= 500) {
+          throw new RetryableRequestError(`Feed 暫時失敗：HTTP ${result.status}`);
+        }
+        return result;
+      }, { shouldRetry: isTransientIoError });
 
     return {
       ok: response.ok,
@@ -101,13 +108,27 @@ const results = await runFeedImport(feeds, sourceIds, {
   findDuplicate: (url, title) => findDuplicate(url, title) !== null,
   saveToInbox,
   today,
-});
+  });
+}
 
-for (const result of results) {
-  if (result.error) {
-    console.error(`${result.name}: ${result.error}`);
-    process.exitCode = 1;
-  } else {
-    console.log(`${result.name}: 新增 ${result.added} 筆`);
+async function main() {
+  const results = await runImportFeed();
+  for (const result of results) {
+    if (result.error) {
+      console.error(`${result.name}: ${result.error}`);
+      process.exitCode = 1;
+    } else {
+      console.log(`${result.name}: 新增 ${result.added} 筆，重複 ${result.duplicates} 筆`);
+    }
   }
+}
+
+const invokedPath = process.argv[1]
+  ? pathToFileURL(path.resolve(process.argv[1])).href
+  : "";
+if (import.meta.url === invokedPath) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
 }
