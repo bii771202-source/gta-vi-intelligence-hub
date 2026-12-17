@@ -13,9 +13,11 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const definitionSuffix = "\\s*(?:[—–-]|is|was)\\s*(?:a |the )?(?:city|town|island|region|district|state)\\s+(?:(?:featured|located)\\s+)?(?:in|of|near)\\b";
+
 function hasLocationContext(value: string, quote: string): boolean {
   const escaped = escapeRegExp(value);
-  if (new RegExp("\\b" + escaped + "\\s*(?:[—–-]|is|was)\\s*(?:a |the )?(?:city|town|island|region|district|state)\\s+(?:in|of|near)\\b", "i").test(quote)) return true;
+  if (new RegExp("\\b" + escaped + definitionSuffix, "i").test(quote)) return true;
   const nameAfterPreposition = new RegExp(
     `\\b(?:in|at|near|within|inside|outside|north of|south of|east of|west of|located in|located at|located near|part of|home to)\\s+(?:the\\s+)?${escaped}\\b`,
     "i",
@@ -73,7 +75,7 @@ export function definedPlaces(text: string): SpatialCandidate[] {
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
     if (sentence.length > 400) continue;
     for (const [english] of places) {
-      const match = new RegExp("\\b(" + english + ")\\s*(?:[—–-]|is|was)\\s*(?:a |the )?(?:city|town|island|region|district|state)\\s+(?:in|of|near)\\b", "i").exec(sentence);
+      const match = new RegExp("\\b(" + english + ")" + definitionSuffix, "i").exec(sentence);
       if (!match || found.has(english)) continue;
       const [candidate] = validateSpatialCandidates([{ field: "locations", value: match[1], evidenceQuote: sentence }], text);
       found.set(english, candidate);

@@ -72,3 +72,31 @@ test("403 暫停來源並保留其他流程，無影片時不啟動解碼", asyn
   assert.ok(analyzed);
   assert.match(String(status.lastRun.error), /403/);
 });
+
+test("自動來源修正明確地理句型後只重新驗證一次，不改動隔離檔", async t => {
+  const root = fixture(t), url = origin + "locations/sample";
+  const dir = path.join(root, "data/inbox/quarantine");
+  fs.mkdirSync(dir, { recursive: true });
+  const original = path.join(dir, "source.json");
+  const requests: string[] = [];
+  let count = 0;
+  const deps = {
+    now: () => 1e9, wait: async () => { }, duplicate: () => null,
+    request: async (input: Parameters<typeof fetch>[0]) => {
+      const key = String(input);
+      requests.push(key);
+      if (key.endsWith("robots.txt")) return new Response(policy);
+      if (key.endsWith(".xml")) return new Response(xml([url]));
+      return new Response("<title>Vice City / GTA 6</title><article><p>Vice City — a city featured in GTA VI. " + "Public location description. ".repeat(30) + "</p></article>", { headers: { "content-type": "text/html" } });
+    }, save: (item: unknown) => { if (!count++) fs.writeFileSync(original, JSON.stringify(item)); return original; }
+  };
+  const discovery = await discover(root, deps);
+  const before = fs.readFileSync(original, "utf8");
+  const error = { name: "source.json", reason: "[spatialCandidates] 地點「Vice City」的原文引句沒有明確地理語境" };
+  fs.writeFileSync(path.join(root, ".automation/status.json"), JSON.stringify({ lastRun: { discovery, analysis: { errors: [error] } } }));
+  assert.equal((await discover(root, deps)).added, 1);
+  assert.equal((await discover(root, deps)).added, 0);
+  assert.equal(requests.length, 3);
+  assert.equal(count, 2);
+  assert.equal(fs.readFileSync(original, "utf8"), before);
+});

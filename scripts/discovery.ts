@@ -1,3 +1,4 @@
+import { definedPlaces } from "./spatial-extraction.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -16,6 +17,7 @@ const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 type Item = { url: string; section: string; version: string };
 type Progress = {
   seen: Record<string, string>; done: Record<string, string>; hashes: Record<string, string>;
+  retried?: Record<string, string>;
   failures: number; next: number; lastSuccess?: string; candidates: string[]; rotation: number
 };
 const initial = (): Progress => ({ seen: {}, done: {}, hashes: {}, failures: 0, next: 0, candidates: [], rotation: 0 });
@@ -65,6 +67,32 @@ export function cachedArticle(root: string, url: string): ArticleContent {
   return article;
 }
 
+// Retry only a previous automatic context failure when a newly supported
+// definition is present in the identical cached body. Never move a quarantine file.
+function revisedDefinition(root: string, state: Progress, deps: typeof defaults) {
+  const status = path.join(root, ".automation/status.json");
+  if (state.failures || !fs.existsSync(status)) return;
+  const previous = JSON.parse(fs.readFileSync(status, "utf8")).lastRun;
+  const url = previous?.discovery?.queued?.[0];
+  const failure = previous?.analysis?.errors?.[0];
+  if (!url || previous?.discovery?.added !== 1 || !state.done[url] ||
+    state.retried?.[url] === state.done[url] || !failure?.reason?.startsWith("[spatialCandidates] 地點「") ||
+    !failure.reason.endsWith("沒有明確地理語境") || path.basename(failure.name) !== failure.name) return;
+  const file = path.join(root, "data/inbox/quarantine", failure.name);
+  if (!fs.existsSync(file)) return;
+  const item = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (item.note !== "discovery:gta-guide" || item.sourceId !== "gta-guide" || item.url !== url) return;
+  const article = cachedArticle(root, url);
+  const key = hash(article.content.normalize("NFKC").replace(/\s+/g, " ").toLowerCase());
+  if (state.hashes[key] !== url || deps.duplicate(url, article.title) ||
+    !definedPlaces(article.content).some(c => failure.reason.includes("「" + c.value + "」") &&
+      article.title.toLowerCase().includes(c.value.toLowerCase()))) return;
+  deps.save({ url, titleOriginal: article.title, language: "en", publishedAt: null, retrievedAt: item.retrievedAt, sourceId: "gta-guide", note: "discovery:gta-guide" });
+  state.retried ??= {};
+  state.retried[url] = state.done[url];
+  return url;
+}
+
 export async function discover(root: string, deps = defaults) {
   const dir = path.join(root, ".automation/discovery");
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -74,6 +102,14 @@ export async function discover(root: string, deps = defaults) {
     source: "gta-guide", requests: 0, indexed: 0, discovered: 0, updated: 0, fetched: 0, duplicates: 0, added: 0,
     queued: [] as string[], results: [] as { url: string; result: string }[], error: null as string | null, next: state.next
   };
+  const retry = revisedDefinition(root, state, deps);
+  if (retry) {
+    write(file, state);
+    stats.queued.push(retry);
+    stats.results.push({ url: retry, result: "revalidate-definition" });
+    stats.added++;
+    return stats;
+  }
   const started = deps.now();
   if (started < state.next) return { ...stats, paused: true };
   let delay = 0;
