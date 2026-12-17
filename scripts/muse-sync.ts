@@ -1,3 +1,4 @@
+import { place } from "../src/lib/places.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -76,9 +77,10 @@ async function analyzeVideo(row: Row, generate: typeof askOllama) {
         rejected.push({ proposal, reason: String(error) });
         continue;
       }
-      const zh = translations.get(candidate.value) ?? (output.translations as Row | undefined)?.[candidate.value];
+      const term = place(candidate.value);
+      const zh = term?.zh ?? translations.get(candidate.value) ?? (output.translations as Row | undefined)?.[candidate.value];
       evidence.push({
-        ...candidate, translationZh: typeof zh === "string" ? zh : null, translationUncertain: true,
+        ...candidate, translationZh: typeof zh === "string" ? zh : null, translationUncertain: !term,
         uncertain: true, origin: "text", references: matches.map(({ kind, timestamp }) => ({ kind, timestamp }))
       });
     }

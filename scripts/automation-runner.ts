@@ -211,8 +211,8 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
   let muse, publication, frames;
   let build = "skipped_no_published_data_change";
   try {
-    frames = await dependencies.scanFrames?.();
     muse = await dependencies.syncMuse?.();
+    frames = await dependencies.scanFrames?.();
     feeds = await dependencies.runFeeds();
     const feedErrors = feeds.filter((feed) => feed.error);
     if (feedErrors.length) throw new Error(`來源收集失敗：${feedErrors.map((feed) => `${feed.name}: ${feed.error}`).join("; ")}`);

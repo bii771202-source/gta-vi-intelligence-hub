@@ -104,7 +104,7 @@ test("遠端寫入預設關閉，模擬無變更、未核准修改、分歧、�
   assert.equal((await release(root, run, undefined, publicIds)).state, "submitted");
   assert.deepEqual(calls.filter(c => c.startsWith("git push")), ["git push --no-follow-tags origin " + sha + ":refs/heads/main"]);
   const request = async (url: string) => {
-    if (url.includes("/version.json?")) return JSON.stringify({sha});
+    if (url.includes("/version.json?")) return JSON.stringify({ sha });
     if (url.startsWith("https://api.github.com/")) return JSON.stringify({ workflow_runs: [{ head_sha: sha, status: "completed", conclusion: "success" }] });
     if (url.includes("/intel/") && !urls.includes(url)) return "";
     if (url.endsWith("sitemap.xml")) return xml;
@@ -137,6 +137,29 @@ test("畫面只接受有地圖標示及區域的 OCR 結果，保留時間戳及
   const row = JSON.parse(fs.readFileSync(path.join(out, fs.readdirSync(out)[0]), "utf8"));
   assert.equal(row.timestampMs, 45);
   assert.equal(row.frameHash, createHash("sha256").update("synthetic").digest("hex"));
-  assert.equal(row.regionZh, "罪惡城市");
+  assert.equal(row.regionZh, "罪惡市");
   assert.equal(row.disposition, "quarantined");
+});
+
+test("同片多影格合併保留 OCR 原文，字幕依影格時間關聯", async t => {
+  const { interpretMap, scanFrames } = await import("../scripts/frame-ocr.ts");
+  const root = fixture(t);
+  const dir = path.join(root, ".automation/muse");
+  const lines = ["MAP", "REGION: V1ce City", "Marker: 0cean Beach"].map(text => ({ text, confidence: 1, centerX: 0.2, centerY: 0.3 }));
+  const result = interpretMap(lines)!;
+  assert.equal(result.approximateRegion, "Vice City");
+  assert.equal(result.visibleMapLabel, "Ocean Beach");
+  assert.match(result.spatial[0].evidenceQuote, /V1ce City/);
+  assert.equal(interpretMap([...lines, lines[1]]), null);
+  assert.equal(interpretMap(lines.map(l => ({ ...l, text: l.text.replace("0cean Beach", "Jason") }))), null);
+  fs.writeFileSync(path.join(dir, "exports/video.json"), JSON.stringify({ videos: [{ video_id: "clip", subtitles: "00:01.000 --> 00:02.000\nMarker in Vice City." }] }));
+  await syncMuse(root, async () => ({ spatialCandidates: [] }));
+  fs.mkdirSync(path.join(dir, "frames"));
+  for (const n of [1250, 2500]) fs.writeFileSync(path.join(dir, "frames/clip--" + n + ".png"), String(n));
+  await scanFrames(root, { analyze: async () => result });
+  const { groups } = JSON.parse(fs.readFileSync(path.join(dir, "frame-groups.json"), "utf8"));
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].frames.length, 2);
+  assert.equal(groups[0].frames[0].captions[0].text, "Marker in Vice City.");
+  assert.equal(groups[0].frames[1].captions.length, 0);
 });

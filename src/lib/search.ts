@@ -1,3 +1,4 @@
+import { normalizeLabels } from "./places.ts";
 import type { CategorySlug, Grade } from "./types";
 
 export interface SearchDoc {
@@ -23,7 +24,7 @@ export interface SiteDoc extends SearchDoc {
   dateLabel?: string;
 }
 
-const fold = (s: string) => s.normalize("NFKC").toLowerCase();
+const fold = (s: string) => normalizeLabels(s.normalize("NFKC")).toLowerCase();
 
 /** 每個關鍵字都要命中；標題與標籤的權重高於摘要。中文以子字串比對。 */
 export function searchDocs<T extends SearchDoc>(docs: T[], query: string): T[] {

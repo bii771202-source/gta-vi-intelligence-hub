@@ -1,3 +1,6 @@
+import { spawnSync } from "node:child_process";
+import { place, places, normalizeLabels } from "../src/lib/places.ts";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -91,6 +94,24 @@ function writeExclusive(file: string, value: unknown): void {
   });
 }
 
+// Convert only generated prose. Never transform references, source titles or evidence.
+function localizedProse(values: string[]) {
+  let result = values;
+  if (process.platform === "darwin") {
+    const script = 'import Foundation; let s=String(decoding:FileHandle.standardInput.readDataToEndOfFile(),as:UTF8.self); print(s.applyingTransform(StringTransform("Simplified-Traditional"),reverse:false) ?? s)';
+    const converted = spawnSync("/usr/bin/swift", ["-e", script], { input: JSON.stringify(values), encoding: "utf8", timeout: 30000 });
+    if (converted.status === 0) {
+      const output = JSON.parse(converted.stdout);
+      if (Array.isArray(output) && output.length === values.length && output.every(v => typeof v === "string")) result = output;
+    }
+  }
+  return result.map(value => {
+    let text = normalizeLabels(value);
+    for (const [english, zh] of places) text = text.replace(new RegExp("\\b" + english + "\\b", "gi"), zh);
+    return text;
+  });
+}
+
 export async function processIntakeFile(
   name: string,
   dependencies: OllamaIntakeDependencies,
@@ -145,6 +166,12 @@ export async function processIntakeFile(
     }],
   }));
 
+  // Keep the extracted original private and immutable, including on model failure.
+  const archive = path.join(dependencies.root, ".automation", "originals", id);
+  fs.mkdirSync(archive, { recursive: true, mode: 0o700 });
+  const snapshot = path.join(archive, createHash("sha256").update(article.content).digest("hex") + ".json");
+  if (!fs.existsSync(snapshot)) writeExclusive(snapshot, { sourceRef, sourceId: source.id, retrievedAt: item.retrievedAt, ...article });
+
   const generated = await dependencies.generate(
     article.title,
     article.content,
@@ -165,7 +192,14 @@ export async function processIntakeFile(
     generatedAt: dependencies.today(),
   }));
 
-  for (const claim of ai.claims) {
+  const topic = spatial.find(c => c.field === "locations" && article.title.toLowerCase().includes(c.value.toLowerCase()));
+  const term = topic && place(topic.value);
+  if (term && ai.titleZh === article.title) ai.titleZh = term.zh + "的地理位置";
+  const [title, summary, ...claims] = localizedProse([ai.titleZh, ai.summaryZh, ...ai.claims.map(c => c.text)]);
+  ai.titleZh = title;
+  ai.summaryZh = summary;
+  for (const [index, claim] of ai.claims.entries()) {
+    claim.text = claims[index];
     if (
       claim.sourceRefs.length !== 1 ||
       claim.sourceRefs[0] !== sourceRef
@@ -177,7 +211,11 @@ export async function processIntakeFile(
   const meta = parseWithContext("entrySchema", () => entrySchema.parse({
     id,
     category,
-    tags,
+    tags: Array.isArray(tags) ? tags.map(t => typeof t === "string" ? normalizeLabels(t) : t) : tags,
+    locationTranslations: spatial.flatMap(({ field, value }) => {
+      const term = place(value);
+      return field === "locations" && term ? [{ original: value, spatialValue: value, traditionalChinese: term.zh, kind: "proper_name" }] : [];
+    }),
     credibility: "C",
     credibilityReason:
       `由本機 ${MODEL} 依據已讀取文章整理；尚未完成本站獨立實測，採保守 C 級。`,
@@ -193,13 +231,13 @@ export async function processIntakeFile(
       : {}),
     ...(spatial.length > 0
       ? {
-          spatialEvidence: spatial.map((candidate) => ({
-            field: candidate.field,
-            value: candidate.value,
-            sourceRef,
-            evidenceQuote: candidate.evidenceQuote,
-          })),
-        }
+        spatialEvidence: spatial.map((candidate) => ({
+          field: candidate.field,
+          value: candidate.value,
+          sourceRef,
+          evidenceQuote: candidate.evidenceQuote,
+        })),
+      }
       : {}),
   }));
 

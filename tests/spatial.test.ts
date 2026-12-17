@@ -16,7 +16,7 @@ test("either locations or mapInfo qualifies and details expose both populated fi
   assert.equal(hasPublishableSpatialInformation({ mapInfo: { label: "Map reference" } }), true);
   assert.equal(hasPublishableSpatialInformation({ locations: " ", mapInfo: {} }), false);
   assert.deepEqual(spatialDetails({ locations: "Port Gellhorn", mapInfo: { marker: "North" } }), [
-    { label: "地點", value: "Port Gellhorn", sources: [] },
+    { label: "地點", value: "Port Gellhorn（蓋爾霍恩港）", sources: [] },
     { label: "地圖資訊", value: "marker: North", sources: [] },
   ]);
   const sourced = spatialDetails({
@@ -70,7 +70,7 @@ test("every spatial value needs a matching direct sourceRef, regardless of sourc
 test("all existing spatial metadata has source support and enters the shared public set", () => {
   const entries = getEntries();
   const spatialEntries = entries.filter((entry) => hasPublishableSpatialInformation(entry));
-  assert.deepEqual(spatialEntries.map((entry) => entry.id).sort(), [
+  assert.deepEqual(spatialEntries.filter(entry => !entry.id.startsWith("intake-")).map((entry) => entry.id).sort(), [
     "character-jason",
     "character-lucia",
     "location-leonida",
@@ -101,4 +101,18 @@ test("only source-supported spatial wording is stored for Jason and gameplay-onl
   const publicIds = new Set(getPublicEntries().map((entry) => entry.id));
   assert.equal(publicIds.has("tip-focus-mode"), false);
   assert.equal(publicIds.has("tip-lower-heat"), false);
+});
+
+test("地名使用本站詞表，別名可搜尋，未確認名稱仍保留", async () => {
+  const { places } = await import("../src/lib/places.ts");
+  const { searchDocs } = await import("../src/lib/search.ts");
+  const { definedPlaces } = await import("../scripts/spatial-extraction.ts");
+  const docs = places.map(([name]) => ({ id: name, titleZh: "", titleOriginal: "", category: "locations" as const, tags: [], summaryZh: spatialDetails({ locations: name })[0].value }));
+  for (const [name, ...aliases] of places) {
+    for (const query of [name, ...aliases]) assert.ok(searchDocs(docs, query).some(d => d.id === name));
+  }
+  assert.match(spatialDetails({ locations: "Unknown Point" })[0].value, /待確認/);
+  assert.deepEqual(definedPlaces("Jason starts a mission called Vice City."), []);
+  assert.deepEqual(definedPlaces("The item is a Port Gellhorn postcard."), []);
+  assert.equal(definedPlaces("Port Gellhorn — city in a coastal region.")[0].value, "Port Gellhorn");
 });

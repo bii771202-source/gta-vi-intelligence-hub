@@ -1,3 +1,4 @@
+import { place, normalizeLabels } from "./places.ts";
 export interface SpatialInfoItem {
   locations?: unknown;
   mapInfo?: unknown;
@@ -63,7 +64,11 @@ export function spatialDetails(item: SpatialInfoItem): {
   const displaySpatial = (value: unknown, translate: boolean): string => {
     if (typeof value === "string") {
       const trimmed = value.trim();
-      return translate ? translationByValue.get(trimmed) ?? trimmed : trimmed;
+      const term = place(trimmed);
+      if (term) return (trimmed.toLowerCase()===term.english.toLowerCase()?trimmed:term.english) + "（" + term.zh + "）";
+      if (!translate) return normalizeLabels(trimmed);
+      const authored = translationByValue.get(trimmed);
+      return authored ? normalizeLabels(authored) : trimmed + "（譯名待確認）";
     }
     if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
     if (Array.isArray(value)) return value.map((child) => displaySpatial(child, translate)).filter(Boolean).join("、");

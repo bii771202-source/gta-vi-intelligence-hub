@@ -1,3 +1,4 @@
+import { normalizeLabels } from "./places.ts";
 /** 只在建置時執行：讀取 data/ 與 content/，驗證後合併。 */
 import fs from "node:fs";
 import path from "node:path";
@@ -76,6 +77,7 @@ export function getEntries(): Entry[] {
       });
       const verifiedClaims = (ai.claims ?? []).map((claim) => ({
         ...claim,
+        text: normalizeLabels(claim.text),
         verificationStatus: getClaimVerificationStatus(claim, merged),
       }));
       const credibility = human?.credibility ?? meta.credibility;
@@ -101,8 +103,8 @@ export function getEntries(): Entry[] {
         ...meta,
         credibility,
         verificationStatus,
-        titleZh: human?.titleZh ?? ai.titleZh,
-        summaryZh: human?.summaryZh ?? ai.summaryZh,
+        titleZh: normalizeLabels(human?.titleZh ?? ai.titleZh),
+        summaryZh: normalizeLabels(human?.summaryZh ?? ai.summaryZh),
         humanReviewed: human !== null,
         verifiedClaims,
         sources: merged,
