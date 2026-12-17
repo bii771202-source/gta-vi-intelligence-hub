@@ -11,12 +11,12 @@ function setup(t:TestContext) {
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const blobs=new Map<string,Buffer>();
   const tree:{path:string;type:string;mode:string;sha:string;size:number}[]=[];
-  function add(n:number,url:string,text="",blank=false) {
+  function add(n:number,url:string,text="",blank=false,attachment="") {
     const id=n.toString(16).padStart(64,"0");
-    const raw=Buffer.from(JSON.stringify({version:"1",id,url,text,sharedAt:blank?"":"2026-12-17T12:45:10+08:00",platform:blank?"":"text"}));
+    const raw=Buffer.from(attachment?text:JSON.stringify({version:"1",id,url,text,sharedAt:blank?"":"2026-12-17T12:45:10+08:00",platform:blank?"":"text"}));
     const sha=createHash("sha1").update("blob "+raw.length+"\0").update(raw).digest("hex");
     blobs.set(sha,raw);
-    tree.push({path:"inbox/"+id+".json",type:"blob",mode:"100644",sha,size:raw.length});
+    tree.push({path:"inbox/"+id+(attachment?"/"+attachment:".json"),type:"blob",mode:"100644",sha,size:raw.length});
     return sha;
   }
   function api(route:string) {
@@ -90,4 +90,52 @@ test("recover iOS URL-only shares from an unchanged tree once, without inventing
   assert.equal(run().queued,0);
   add(2,"","https://instagram.com/reel/example/?igsh=other",true);
   assert.equal(run().duplicate,1);
+});
+
+import { acquire, attachmentText, social } from "../scripts/social.ts";
+import { normalizeLabels, placePrompt } from "../src/lib/places.ts";
+
+test("social recovery isolates access failures and only publishes explicit new evidence to intake",async t=>{
+  const {root,run,add}=setup(t);
+  const id=add(1,"https://www.instagram.com/reel/abc/?igsh=private");
+  add(2,"https://www.threads.com/@author/post/xyz");
+  add(1,"","private text",false,"note.txt");
+  assert.equal(run().queued,2);
+  let calls=0;
+  const send:typeof fetch=async input=>{
+    calls++;
+    if (String(input).includes("instagram")) return new Response("",{status:403});
+    return Response.json({data:[{permalink:"https://www.threads.net/@author/post/xyz/",text:"Public content"}]});
+  };
+  const check=()=>social(root,{instagram:"test",threads:"test"},send,()=>null);
+  assert.equal((await check()).queued,1);
+  assert.equal((await check()).queued,0);
+  assert.equal(calls,2);
+  add(1,"","WEBVTT\n\n00:01.000 --> 00:03.000\nLake Leonida",false,"public-cue.vtt");
+  run();
+  assert.equal((await check()).queued,1);
+  const dir=path.join(root,"data/inbox");
+  const file=fs.readdirSync(dir).find(name=>name.startsWith("phone-"+id+"-"))!;
+  const item=JSON.parse(fs.readFileSync(path.join(dir,file),"utf8"));
+  assert.equal(readPhoneShare(root,item.note).excerpt,"Lake Leonida");
+  assert.equal((await check()).queued,0);
+  assert.equal(calls,2);
+});
+
+test("authorized YouTube metadata, timestamped chapters and bounded retry",async()=>{
+  let calls=0;
+  const result=await acquire(new URL("https://youtube.com/watch?v=ABCDEFGHIJK"),{youtube:"test"},async()=>{
+    if (++calls===1) return new Response("",{status:503});
+    return Response.json({items:[{id:"ABCDEFGHIJK",status:{privacyStatus:"public"},snippet:{description:"00:00 Intro\n01:30 Lake Leonida"}}]});
+  });
+  assert.equal(calls,2);
+  assert.deepEqual(result.chapters,["00:00 Intro","01:30 Lake Leonida"]);
+});
+
+test("Vision attachment adapter preserves OCR and compound names take priority",()=>{
+  const image=attachmentText(Buffer.from("89504e470d0a1a0a","hex"),"map.png",()=>[
+    {text:"Lake Leonida",confidence:0.96,centerX:0,centerY:0}]);
+  assert.equal(image.text,"Lake Leonida");
+  assert.equal(placePrompt(image.text),"Lake Leonida=雷歐奈達湖");
+  assert.equal(normalizeLabels("Lake 雷歐奈達州"),"雷歐奈達湖");
 });

@@ -1,3 +1,4 @@
+import { social } from "./social.ts";
 import { syncPhone } from "./github-inbox.ts";
 import { discover, cachedArticle } from "./discovery.ts";
 import { scanLocalVideo } from "./local-video.ts";
@@ -215,7 +216,7 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
   let feeds: FeedImportResult[] = [];
   let analysis = { received: 0, analyzed: 0, duplicates: 0, quarantined: 0, published: 0, errors: [] as { name: string; reason?: string }[] };
   let error: string | null = null;
-  let githubInbox, muse, publication, frames, discovery, localVideo;
+  let socialInbox, githubInbox, muse, publication, frames, discovery, localVideo;
   const isolatedErrors: string[] = [];
   async function isolated<T>(name: string, task?: () => T | Promise<T>) {
     try { return await task?.(); }
@@ -237,6 +238,7 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
     localVideo = await isolated("video", dependencies.localVideo);
     muse = await isolated("Muse", dependencies.syncMuse);
     frames = await isolated("OCR", dependencies.scanFrames);
+    if (githubInbox) socialInbox = await isolated("social", () => social(dependencies.root).catch(() => { throw Error("social storage"); }));
     feeds = await isolated("feeds", () => dependencies.runFeeds()) ?? [];
     for (const feed of feeds) if (feed.error) isolatedErrors.push(feed.name + " " + feed.error);
     if (!fs.existsSync(path.join(stateDir, "pages.pending.json"))) {
@@ -294,6 +296,7 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
       completedAt: dependencies.now(),
       result: error ? "failed" : "success",
       sources: feedStats,
+      socialInbox: socialInbox ?? null,
       githubInbox: githubInbox ?? null,
       discovery: discovery ?? null,
       localVideo: localVideo ?? null,

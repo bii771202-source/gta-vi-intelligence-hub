@@ -51,18 +51,20 @@ function parseShare(raw: Buffer, filename: string) {
     clean.search = "";
     if (clean.hostname === "youtube.com" && video && /^[\w-]{11}$/.test(video)) clean.searchParams.set("v",video);
     try { validateArticleUrl(clean.href); article = true; } catch { /* Never fetch unregistered hosts. */ }
-    if (["instagram.com","threads.net","threads.com","youtube.com"].includes(clean.hostname)) {
-      excerpt = s.text.match(/^公開摘錄[：:]([^\r\n]+)/m)?.[1]?.trim() ?? "";
+    const social = ["instagram.com","threads.net","threads.com","youtube.com"].includes(clean.hostname);
+    if (social) {
+      excerpt = [...s.text.matchAll(/^公開摘錄[：:]([^\r\n]+)/gm)].map(m=>m[1].trim()).join("\n");
       if (/https?:\/\/|github_pat_|ghp_/i.test(excerpt)) excerpt = "";
     }
-    if (article || excerpt) url = clean.href;
+    if (article || social) url = clean.href;
   }
   const body = s.text.replace(/https?:\/\/\S+/gi,"").replace(/\s+/g," ").trim();
   return { id:s.id.toLowerCase(), url, article, excerpt, body,
     platform:s.platform || (url ? new URL(url).hostname : "text"), sharedAt:s.sharedAt || null };
 }
 
-type Receipt = { parser?:number; platform?:string; receivedAt?:string; status:string; id?:string; link?:string; digest?:string; file?:string };
+const attachment = /^inbox\/([a-f0-9]{64})\/((?:public-)?[a-z0-9_-]{1,70}\.(?:png|jpe?g|srt|vtt|txt))$/i;
+type Receipt = { attachment?:string; parser?:number; platform?:string; receivedAt?:string; status:string; id?:string; link?:string; digest?:string; file?:string };
 type State = { parser?:number; tree?:string; retryAt?:number; items:Record<string,Receipt> };
 const listing = z.object({sha:z.string(), truncated:z.literal(false), tree:z.array(z.object({
   path:z.string(), type:z.string(), mode:z.string(), sha:z.string().regex(/^[a-f0-9]{40}$/), size:z.number().optional()
@@ -70,10 +72,17 @@ const listing = z.object({sha:z.string(), truncated:z.literal(false), tree:z.arr
 const directory = (root:string) => path.join(root,".automation","github-inbox");
 
 export function readPhoneShare(root:string, note:string) {
-  const sha = note.slice("phone:".length);
+  const [sha, revision] = note.slice("phone:".length).split(":");
   if (!/^[a-f0-9]{40}$/.test(sha)) throw Error("invalid receipt");
   const raw = fs.readFileSync(path.join(directory(root),sha+".raw"));
-  return parseShare(raw,"inbox/"+share.parse(JSON.parse(raw.toString())).id+".json");
+  const original = parseShare(raw,"inbox/"+share.parse(JSON.parse(raw.toString())).id+".json");
+  if (revision) {
+    if (!/^[a-f0-9]{64}$/.test(revision)) throw Error("invalid evidence");
+    const excerpt = fs.readFileSync(path.join(directory(root),sha+"-"+revision+".evidence"),"utf8");
+    if (hash(excerpt)!==revision) throw Error("evidence mismatch");
+    original.excerpt=excerpt;
+  }
+  return original;
 }
 
 export function syncPhone(root:string, request=api, save:(item:InboxItem)=>string=item=>saveToInbox(item,root), duplicate=findDuplicate) {
@@ -92,26 +101,33 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
     try {
       z.object({private:z.literal(true),full_name:z.literal(repo)}).parse(request(""));
       const tree = listing.parse(request("/git/trees/main?recursive=1"));
-      const parser = 2;
+      const parser = 3;
       if (state.parser===parser && state.tree===tree.sha) return stats;
-      const pending = tree.tree.filter(f=>f.path.startsWith("inbox/") && f.path.endsWith(".json") &&
+      const pending = tree.tree.filter(f=>f.path.startsWith("inbox/") &&
+        (f.path.endsWith(".json") || attachment.test(f.path)) &&
         (!state.items[f.sha] || (state.items[f.sha].status==="invalid" && state.items[f.sha].parser!==parser)));
       for (const f of pending.slice(0,20)) {
         let row:Receipt = {status:"invalid"};
-        if (f.type==="blob" && f.mode==="100644" && f.size && f.size<=65536) {
+        const media = attachment.exec(f.path);
+        if (f.type==="blob" && f.mode==="100644" && f.size && f.size<=(media ? 4*1024*1024 : 65536)) {
           const dest = path.join(dir,f.sha+".raw");
           const raw = fs.existsSync(dest) ? fs.readFileSync(dest) : Buffer.from(
             z.object({encoding:z.literal("base64"),content:z.string()}).parse(request("/git/blobs/"+f.sha)).content,"base64");
           if (raw.length!==f.size || createHash("sha1").update("blob "+raw.length+"\0").update(raw).digest("hex")!==f.sha) throw Error();
           if (!fs.existsSync(dest)) write(dest,raw);
+          if (media) {
+            state.items[f.sha]={status:"attachment",id:media[1].toLowerCase(),attachment:media[2],receivedAt:new Date().toISOString()};
+            checkpoint();
+            continue;
+          }
           let s;
           try { s = parseShare(raw,f.path); } catch { /* retain invalid bytes privately */ }
           if (s) {
             const link = s.url ? hash(s.url) : undefined;
-            const digest = s.body && (!link || s.body.length>=64) ? hash(s.body) : undefined;
+            const digest = s.excerpt ? hash(s.excerpt) : s.body && (!link || s.body.length>=64) ? hash(s.body) : undefined;
             const publishable = s.article || !!s.excerpt;
-            const known = Object.values(state.items).some(r=>r.id===s.id ||
-              (!(publishable && r.status==="private") && ((link && r.link===link) || (digest && r.digest===digest))));
+            const known = Object.values(state.items).some(r=>r.status!=="attachment" && (r.id===s.id ||
+              (!(publishable && r.status==="private") && ((link && r.link===link && (!s.excerpt || r.digest===digest)) || (digest && r.digest===digest)))));
             const titleOriginal = "phone-"+s.id.slice(0,32);
             row = {id:s.id,link,digest,status:"duplicate",platform:s.platform};
             if (!known && !(publishable && duplicate(s.url,titleOriginal,"phone-"+f.sha+".json"))) {

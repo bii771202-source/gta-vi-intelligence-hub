@@ -28,7 +28,7 @@ export async function frameEvidence(adapter: FrameAnalyzer, frame: Uint8Array, t
   return { ...result, timestampMs, precision: "approximate", disposition: "quarantined", frameHash: createHash("sha256").update(frame).digest("hex") };
 }
 
-function videoText(row: Row) {
+export function videoText(row: Row) {
   const parts: { kind: string; timestamp: unknown; text: string }[] = [];
   for (const kind of ["description", "subtitles", "captions", "transcript", "chapters", "segments"]) {
     const input = row[kind];

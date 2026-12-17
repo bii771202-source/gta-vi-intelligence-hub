@@ -1,5 +1,6 @@
 // Site terminology only. Never infer spatial evidence from a glossary hit.
 export const places = [
+  ["Lake Leonida", "雷歐奈達湖", "Lake 雷歐奈達州"],
   ["Leonida Keys", "雷歐奈達群島"],
   ["Leonida", "雷歐奈達州", "里奧奈達"],
   ["Vice City", "罪惡市", "罪惡城市", "罪惡城"],
@@ -26,8 +27,13 @@ export function normalizeLabels(text: string) {
 }
 
 export function placePrompt(text: string) {
-  return places.filter(([name]) => new RegExp("\\b" + name + "\\b", "i").test(text))
-    .map(([name, zh]) => name + "=" + zh).join("、");
+  const matches: string[] = [];
+  for (const [name, zh] of places) {
+    const pattern = new RegExp("\\b" + name.replaceAll(" ", "\\s+") + "\\b", "gi");
+    if (pattern.test(text)) matches.push(name + "=" + zh);
+    text = text.replace(pattern, " ");
+  }
+  return matches.join("、");
 }
 
 export function ocrPlace(text: string) {

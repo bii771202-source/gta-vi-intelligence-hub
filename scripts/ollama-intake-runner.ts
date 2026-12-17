@@ -108,7 +108,7 @@ function localizedProse(values: string[]) {
   }
   return result.map(value => {
     let text = normalizeLabels(value);
-    for (const [english, zh] of places) text = text.replace(new RegExp("\\b" + english + "\\b", "gi"), zh);
+    for (const [english, zh] of places) text = text.replace(new RegExp("\\b" + english.replaceAll(" ", "\\s+") + "\\b", "gi"), zh);
     return text;
   });
 }

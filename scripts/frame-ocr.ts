@@ -27,12 +27,16 @@ export function interpretMap(lines: Line[]) {
   };
 }
 
-export const vision: FrameAnalyzer = {
-  async analyze(frame) {
+export function readVisionLines(frame: Uint8Array): Line[] {
     const result = spawnSync("/usr/bin/swift", [fileURLToPath(new URL("./vision.swift", import.meta.url))],
       { input: frame, timeout: 600000, maxBuffer: 2_000_000 });
     if (result.status !== 0) throw Error("Apple Vision OCR 無法執行 " + String(result.error ?? result.stderr).slice(-500));
-    return interpretMap(JSON.parse(result.stdout.toString()));
+    return JSON.parse(result.stdout.toString());
+}
+
+export const vision: FrameAnalyzer = {
+  async analyze(frame) {
+    return interpretMap(readVisionLines(frame));
   }
 };
 

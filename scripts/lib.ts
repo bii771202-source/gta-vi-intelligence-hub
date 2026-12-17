@@ -49,8 +49,8 @@ export function saveToInbox(item: InboxItem, root = process.cwd()): string {
   if (item.note?.startsWith("phone:")) {
     const dir = path.join(root,"data","inbox");
     fs.mkdirSync(dir,{recursive:true});
-    const key = item.note.slice(6);
-    if (!/^[a-f0-9]{40}$/.test(key)) throw Error("invalid phone receipt");
+    const key = item.note.slice(6).replace(":","-");
+    if (!/^[a-f0-9]{40}(?:-[a-f0-9]{64})?$/.test(key)) throw Error("invalid phone receipt");
     const dest = path.join(dir,"phone-"+key+".json");
     if (!fs.existsSync(dest)) {
       fs.writeFileSync(dest+".tmp", JSON.stringify(item,null,2)+"\n",{mode:0o600});

@@ -84,3 +84,13 @@ src/lib/places.ts 收錄本站用語與舊譯別名，並非官方中文地名�
 ## 本機影片
 
 將合法取得且無保護的 MP4、MOV 或 M4V 放入 .automation/muse/videos/。以英數、連字號或底線命名，檔名主體即影片 ID。不同版本使用不同 ID。可附同名 .vtt 或 .srt。AVFoundation 讀取章節及支援的 tx3g 字幕，外掛字幕優先。內嵌字幕只取第一個可讀軌的前 400 筆或約 32000 字元。每輪取一批，每十秒取一格，最多三格。以實際取樣毫秒命名，保留檔名、進度及影格雜湊。生成的本機匯出檔交由 Muse 匯入器處理，影格交由原有 OCR。來源圖片不推測時間。這些結果維持隔離。
+
+### 社群分享與附件
+
+「情報收件 4」照常使用。要補充可公開引用的來源原文，可將網址與下一行「公開摘錄：原文」一起分享。多行請每行加上「公開摘錄：」。沒有標示的私人文字不公開。
+
+在私人 gta-vi-inbox 的 inbox/ 下，以原始 JSON 檔名去掉 .json 作資料夾名。上傳 PNG、JPG、JPEG、TXT、SRT 或 VTT，每檔最多 4 MiB，使用英文、數字、底線和連字號命名。只有 public- 開頭的附件會提供給情報發布流程，例如 public-map.png。請先裁掉私人資訊，僅提供可公開引用的內容。保留原檔，修訂請換檔名和內容。圖片不等同影片影格。
+
+有權處理的影片可放在營運副本 .automation/muse/videos/public-<原分享 ID>.mp4，亦支援 mov、m4v 和同名 vtt、srt。沿用現有 AVFoundation、字幕和 Vision 流程。辨識紀錄及原始附件留在 .automation，補收不覆蓋既有隔離紀錄。
+
+選用官方授權時，營運副本 .automation/social.json 僅限擁有者讀寫（0600），各欄皆可略過。instagram 為 Instagram API 已授權公開專業帳號的權杖，只查該帳號最近 50 筆媒體。threads 為可讀公開個人檔案貼文的權杖，依帳號查最近 50 筆。兩者皆須匹配原貼文路徑。youtube 為 YouTube Data API 金鑰，captions 為對該片具字幕編輯權限的 OAuth access token。只配置允許公開使用的來源，請勿使用 GitHub 權杖。沒有平台授權時不抓網頁、不下載受限影音。存取結果記在 .automation/github-inbox/*.social，更新授權後會重新檢查。新附件會獨立處理。
