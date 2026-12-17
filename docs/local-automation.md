@@ -94,3 +94,13 @@ src/lib/places.ts 收錄本站用語與舊譯別名，並非官方中文地名�
 有權處理的影片可放在營運副本 .automation/muse/videos/public-<原分享 ID>.mp4，亦支援 mov、m4v 和同名 vtt、srt。沿用現有 AVFoundation、字幕和 Vision 流程。辨識紀錄及原始附件留在 .automation，補收不覆蓋既有隔離紀錄。
 
 選用官方授權時，營運副本 .automation/social.json 僅限擁有者讀寫（0600），各欄皆可略過。instagram 為 Instagram API 已授權公開專業帳號的權杖，只查該帳號最近 50 筆媒體。threads 為可讀公開個人檔案貼文的權杖，依帳號查最近 50 筆。兩者皆須匹配原貼文路徑。youtube 為 YouTube Data API 金鑰，captions 為對該片具字幕編輯權限的 OAuth access token。只配置允許公開使用的來源，請勿使用 GitHub 權杖。沒有平台授權時不抓網頁、不下載受限影音。存取結果記在 .automation/github-inbox/*.social，更新授權後會重新檢查。新附件會獨立處理。
+
+### 情報收件 4 圖片
+
+保留原捷徑處理網址與文字。從私人庫下載「情報收件 4 圖片」，只在 iPhone 將舊捷徑第一個文字動作的值複製到圖片版的第一個文字動作。不要匯出已填入權杖的捷徑。從「照片」選取一張或多張已裁掉個資、同意公開引用的圖片，分享給圖片版。輸入「圖片」單獨投稿、貼來源網址，或輸入「原Reel」關聯第一次隔離的 Instagram Reel。僅需指定一項。先逐張去除 EXIF，縮放、上傳並讀回，再寫收件記錄。Mac 收齊後才處理圖片。單獨投稿公開頁連向站內投稿說明，沒有虛構外部來源。原圖與 GitHub 私人連結不公開。
+
+### 平台授權
+
+在營運副本執行 scripts/social-auth.command，依提示選 y 或按 Return 略過。憑證由 macOS security 隱藏輸入並存入登入鑰匙圈，捷徑 GitHub 權杖不可用於這裡。Keychain 優先於舊的本機設定。更新權杖時重跑同一指令，下一輪會重新核對。Mac 登入鑰匙圈必須可用。不要將憑證寫入命令列或聊天紀錄。
+
+YouTube 公開影片需啟用 YouTube Data API v3 並限制金鑰只可用此 API。第三方影片不授予字幕下載權。Threads 需自己的 Meta 應用、threads_basic 與核准的 threads_profile_discovery。Instagram me/media 僅用於自己有權管理的公開專業帳號，第三方 Reel 以合法截圖或公開摘錄補充。

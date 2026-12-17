@@ -11,9 +11,9 @@ function setup(t:TestContext) {
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const blobs=new Map<string,Buffer>();
   const tree:{path:string;type:string;mode:string;sha:string;size:number}[]=[];
-  function add(n:number,url:string,text="",blank=false,attachment="") {
+  function add(n:number,url:string,text="",blank=false,attachment="",imageCount?:number) {
     const id=n.toString(16).padStart(64,"0");
-    const raw=Buffer.from(attachment?text:JSON.stringify({version:"1",id,url,text,sharedAt:blank?"":"2026-12-17T12:45:10+08:00",platform:blank?"":"text"}));
+    const raw=Buffer.from(attachment?text:JSON.stringify({version:"1",id,url,text,sharedAt:blank?"":"2026-12-17T12:45:10+08:00",platform:imageCount?"image-v1":blank?"":"text",imageCount}));
     const sha=createHash("sha1").update("blob "+raw.length+"\0").update(raw).digest("hex");
     blobs.set(sha,raw);
     tree.push({path:"inbox/"+id+(attachment?"/"+attachment:".json"),type:"blob",mode:"100644",sha,size:raw.length});
@@ -138,4 +138,46 @@ test("Vision attachment adapter preserves OCR and compound names take priority",
   assert.equal(image.text,"Lake Leonida");
   assert.equal(placePrompt(image.text),"Lake Leonida=雷歐奈達湖");
   assert.equal(normalizeLabels("Lake 雷歐奈達州"),"雷歐奈達湖");
+});
+
+test("image-only shares wait for all blobs and use a public provenance page without disclosing the share ID", async t=>{
+  const {root,run,add}=setup(t);
+  const original=add(1,"","圖片",false,"",2);
+  const first=add(1,"","fixture",false,"public-1.jpg");
+  run();
+  const check=()=>social(root,{},fetch,()=>null);
+  const dir=path.join(root,".automation/github-inbox");
+  fs.writeFileSync(path.join(dir,first+".ocr"),JSON.stringify({text:"Lake Leonida"}));
+  assert.equal((await check()).queued,0);
+  add(1,"","fixture",false,"public-2.jpg");
+  run();
+  assert.equal((await check()).queued,1);
+  const inbox=path.join(root,"data/inbox");
+  const file=fs.readdirSync(inbox)[0];
+  const item=JSON.parse(fs.readFileSync(path.join(inbox,file),"utf8"));
+  assert.match(item.url,/sources\/\?submission=[a-f0-9]{24}#submitted-image$/);
+  assert.ok(!item.url.includes(original));
+  const share=readPhoneShare(root,item.note);
+  assert.equal(share.url,item.url);
+  assert.equal(share.excerpt,"Lake Leonida");
+  assert.equal((await check()).queued,0);
+});
+
+test("image supplement targets original private reel without a new URL or duplicate public entry",async t=>{
+  const {root,run,add}=setup(t);
+  const ref=add(1,"https://www.instagram.com/reel/sample/");
+  run();
+  const check=()=>social(root,{},fetch,()=>null);
+  assert.equal((await check()).queued,0);
+  add(2,"","原Reel",false,"",1);
+  const picture=add(2,"","attachment",false,"public-1.jpg");
+  run();
+  fs.writeFileSync(path.join(root,".automation/github-inbox",picture+".ocr"),JSON.stringify({text:"Map marker: Vice City"}));
+  assert.equal((await check()).queued,1);
+  const dir=path.join(root,"data/inbox");
+  const name=fs.readdirSync(dir).find(f=>f.startsWith("phone-"+ref+"-"))!;
+  const item=JSON.parse(fs.readFileSync(path.join(dir,name),"utf8"));
+  assert.equal(item.url,"https://instagram.com/reel/sample");
+  assert.equal(readPhoneShare(root,item.note).excerpt,"Map marker: Vice City");
+  assert.equal((await check()).queued,0);
 });

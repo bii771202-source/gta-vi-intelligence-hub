@@ -15,6 +15,7 @@ const share = z.object({
   sharedAt: z.string().datetime({ offset: true }).or(z.literal("")),
   platform: z.string().trim().max(255),
   url: z.string().trim().max(4096),
+  imageCount: z.coerce.number().int().min(1).max(1000).optional(),
   text: z.string().max(65536),
 });
 
@@ -33,6 +34,8 @@ function api(route: string): unknown {
 
 function parseShare(raw: Buffer, filename: string) {
   const s = share.parse(JSON.parse(new TextDecoder("utf8",{fatal:true}).decode(raw)));
+  const image = s.platform==="image-v1";
+  if (image && !s.imageCount) throw Error();
   if (filename !== "inbox/" + s.id + ".json" || (!s.url && !s.text.trim())) throw Error();
   // iOS can deliver the URL only in text and leave computed fields empty.
   // Keep the original bytes and distinguish receipt time from unknown share time.
@@ -52,19 +55,27 @@ function parseShare(raw: Buffer, filename: string) {
     if (clean.hostname === "youtube.com" && video && /^[\w-]{11}$/.test(video)) clean.searchParams.set("v",video);
     try { validateArticleUrl(clean.href); article = true; } catch { /* Never fetch unregistered hosts. */ }
     const social = ["instagram.com","threads.net","threads.com","youtube.com"].includes(clean.hostname);
-    if (social) {
+    if (social || image) {
       excerpt = [...s.text.matchAll(/^公開摘錄[：:]([^\r\n]+)/gm)].map(m=>m[1].trim()).join("\n");
       if (/https?:\/\/|github_pat_|ghp_/i.test(excerpt)) excerpt = "";
     }
     if (article || social) url = clean.href;
   }
+  if (image && !s.url) {
+    excerpt = [...s.text.matchAll(/^公開摘錄[：:]([^\r\n]+)/gm)].map(m=>m[1].trim()).join("\n");
+  }
   const body = s.text.replace(/https?:\/\/\S+/gi,"").replace(/\s+/g," ").trim();
-  return { id:s.id.toLowerCase(), url, article, excerpt, body,
+  return { id:s.id.toLowerCase(), url, article, excerpt, body, imageCount:image?s.imageCount:undefined,
+    firstReel:image && /^原reel$/im.test(s.text.trim()),
     platform:s.platform || (url ? new URL(url).hostname : "text"), sharedAt:s.sharedAt || null };
 }
 
+export function imageSource(digest:string) {
+  return "https://bii771202-source.github.io/gta-vi-intelligence-hub/sources/?submission="+digest.slice(0,24)+"#submitted-image";
+}
+
 const attachment = /^inbox\/([a-f0-9]{64})\/((?:public-)?[a-z0-9_-]{1,70}\.(?:png|jpe?g|srt|vtt|txt))$/i;
-type Receipt = { attachment?:string; parser?:number; platform?:string; receivedAt?:string; status:string; id?:string; link?:string; digest?:string; file?:string };
+type Receipt = { blob?:string; attachment?:string; parser?:number; platform?:string; receivedAt?:string; status:string; id?:string; link?:string; digest?:string; file?:string };
 type State = { parser?:number; tree?:string; retryAt?:number; items:Record<string,Receipt> };
 const listing = z.object({sha:z.string(), truncated:z.literal(false), tree:z.array(z.object({
   path:z.string(), type:z.string(), mode:z.string(), sha:z.string().regex(/^[a-f0-9]{40}$/), size:z.number().optional()
@@ -81,6 +92,10 @@ export function readPhoneShare(root:string, note:string) {
     const excerpt = fs.readFileSync(path.join(directory(root),sha+"-"+revision+".evidence"),"utf8");
     if (hash(excerpt)!==revision) throw Error("evidence mismatch");
     original.excerpt=excerpt;
+    if (original.imageCount && !original.article && (!original.url ||
+        !["instagram.com","threads.net","threads.com","youtube.com"].includes(new URL(original.url).hostname))) {
+      original.url=imageSource(revision);
+    }
   }
   return original;
 }
@@ -101,11 +116,12 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
     try {
       z.object({private:z.literal(true),full_name:z.literal(repo)}).parse(request(""));
       const tree = listing.parse(request("/git/trees/main?recursive=1"));
-      const parser = 3;
+      const parser = 4;
+      const entryKey=(f:{path:string;sha:string})=>attachment.test(f.path)?hash(f.path+":"+f.sha):f.sha;
       if (state.parser===parser && state.tree===tree.sha) return stats;
       const pending = tree.tree.filter(f=>f.path.startsWith("inbox/") &&
         (f.path.endsWith(".json") || attachment.test(f.path)) &&
-        (!state.items[f.sha] || (state.items[f.sha].status==="invalid" && state.items[f.sha].parser!==parser)));
+        (!state.items[entryKey(f)] || (state.items[entryKey(f)].status==="invalid" && state.items[entryKey(f)].parser!==parser)));
       for (const f of pending.slice(0,20)) {
         let row:Receipt = {status:"invalid"};
         const media = attachment.exec(f.path);
@@ -116,7 +132,7 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
           if (raw.length!==f.size || createHash("sha1").update("blob "+raw.length+"\0").update(raw).digest("hex")!==f.sha) throw Error();
           if (!fs.existsSync(dest)) write(dest,raw);
           if (media) {
-            state.items[f.sha]={status:"attachment",id:media[1].toLowerCase(),attachment:media[2],receivedAt:new Date().toISOString()};
+            state.items[entryKey(f)]={status:"attachment",blob:f.sha,id:media[1].toLowerCase(),attachment:media[2],receivedAt:new Date().toISOString()};
             checkpoint();
             continue;
           }
@@ -130,15 +146,17 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
               (!(publishable && r.status==="private") && ((link && r.link===link && (!s.excerpt || r.digest===digest)) || (digest && r.digest===digest)))));
             const titleOriginal = "phone-"+s.id.slice(0,32);
             row = {id:s.id,link,digest,status:"duplicate",platform:s.platform};
-            if (!known && !(publishable && duplicate(s.url,titleOriginal,"phone-"+f.sha+".json"))) {
+            if (s.imageCount) {
+              row.status="images";
+            } else if (!known && !(publishable && duplicate(s.url,titleOriginal,"phone-"+f.sha+".json"))) {
               row.file = save({url:publishable?s.url:"", titleOriginal,language:"en",publishedAt:null,
                 retrievedAt:today(),note:"phone:"+f.sha});
               row.status = publishable ? "queued" : "private";
             }
           }
         }
-        stats[row.status==="private"?"queued":row.status as "queued"|"duplicate"|"invalid"]++;
-        state.items[f.sha]={...row,parser,receivedAt:new Date().toISOString()};
+        if (row.status!=="images") stats[row.status==="private"?"queued":row.status as "queued"|"duplicate"|"invalid"]++;
+        state.items[entryKey(f)]={...row,parser,receivedAt:new Date().toISOString()};
         checkpoint();
       }
       if (pending.length<=20) { state.tree=tree.sha; state.parser=parser; }

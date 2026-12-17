@@ -112,5 +112,13 @@
     "homepage": "https://youtube.com/",
     "verificationEligible": false,
     "independenceGroup": "youtube"
+  },
+  {
+    "id": "submitted-image",
+    "name": "讀者提供的攻略截圖（OCR）",
+    "kind": "community",
+    "homepage": "https://bii771202-source.github.io/gta-vi-intelligence-hub/sources/#submitted-image",
+    "verificationEligible": false,
+    "independenceGroup": "submitted-image"
   }
 ]

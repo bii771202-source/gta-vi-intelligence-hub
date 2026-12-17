@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { readPhoneShare } from "./github-inbox.ts";
+import { execFileSync } from "node:child_process";
+import { imageSource, readPhoneShare } from "./github-inbox.ts";
 import { readVisionLines, interpretMap } from "./frame-ocr.ts";
 import { videoText } from "./muse-sync.ts";
 import { findDuplicate, saveToInbox, today } from "./lib.ts";
@@ -9,7 +10,7 @@ import { withRetry, RetryableRequestError, isTransientIoError } from "./retry.ts
 
 type Keys = { instagram?:string; threads?:string; youtube?:string; captions?:string };
 type Result = { status:string; text?:string; captions?:string; chapters?:string[] };
-type Receipt = { id:string; link?:string; status:string; attachment?:string };
+type Receipt = { id:string; blob?:string; link?:string; status:string; attachment?:string };
 const hash = (s:string) => createHash("sha256").update(s).digest("hex");
 function store(dest:string,value:string) {
   fs.writeFileSync(dest+".tmp",value,{mode:0o600});
@@ -106,23 +107,52 @@ export async function social(root:string,keys:Keys={},send=fetch,duplicate=findD
       catch { stats.errors++; }
     }
   }
+  for (const account of ["youtube","threads","instagram","captions"] as const) {
+    if (!fs.existsSync(path.join(root,".automation","keychain-"+account))) continue;
+    try {
+      keys[account]=execFileSync("/usr/bin/security",["find-generic-password","-s",
+        "com.gta-vi-intelligence-hub.social."+account,"-a",account,"-w"],
+        {encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:5000}).trim();
+    } catch { stats.errors++; }
+  }
   const rows:Record<string,Receipt>=JSON.parse(fs.readFileSync(stateFile,"utf8")).items;
   const entries=Object.entries(rows);
   const considered=new Set<string>();
+  const linked=new Set<string>();
+  const reelFile=path.join(dir,"first-reel");
+  if (!fs.existsSync(reelFile)) {
+    const reel=entries.find(([sha,r])=>{
+      if (r.status!=="private") return false;
+      try { return /^https:\/\/instagram\.com\/reel\//.test(readPhoneShare(root,"phone:"+sha).url); }
+      catch { return false; }
+    });
+    if (reel) store(reelFile,reel[0]);
+  }
+  const reel=fs.existsSync(reelFile)?fs.readFileSync(reelFile,"utf8"):"";
+  for (const [key,r] of entries) {
+    if (r.status!=="images") continue;
+    try {
+      const image=readPhoneShare(root,"phone:"+key);
+      if (image.firstReel) linked.add(r.id);
+    } catch { stats.errors++; }
+  }
   for (const [sha,row] of entries) {
-    if (!["private","queued"].includes(row.status) || !/^[a-f0-9]{64}$/.test(row.id)) continue;
+    if (!["private","queued","images"].includes(row.status) || !/^[a-f0-9]{64}$/.test(row.id)) continue;
     try {
       const s=readPhoneShare(root,"phone:"+sha);
-      if (!s.url) continue;
+      if (s.firstReel || (!s.url && !s.imageCount)) continue;
+      if (s.imageCount && s.url && !s.article && !["instagram.com","threads.net","threads.com","youtube.com"].includes(new URL(s.url).hostname)) s.url="";
+      if (!s.url) s.url=imageSource(hash(sha));
       const url=new URL(s.url);
-      if (!["youtube.com","threads.com","threads.net","instagram.com"].includes(url.hostname)) continue;
+      const platform=["youtube.com","threads.com","threads.net","instagram.com"].includes(url.hostname);
+      if (!platform && !s.imageCount) continue;
       if (considered.has(s.url)) continue;
       considered.add(s.url);
       const prefix=path.join(dir,sha);
       const cache=prefix+".social";
       const revision=hash(JSON.stringify(url.hostname==="instagram.com"?keys.instagram??"":url.hostname==="youtube.com"?[keys.youtube,keys.captions]:keys.threads??""));
       let remote:Result & {revision?:string}=fs.existsSync(cache)?JSON.parse(fs.readFileSync(cache,"utf8")):{status:"new"};
-      if (remote.revision!==revision && stats.checked<6) {
+      if (platform && remote.revision!==revision && stats.checked<6) {
         remote={...await acquire(url,keys,send),revision};
         store(cache,JSON.stringify(remote));
         stats.checked++;
@@ -130,8 +160,17 @@ export async function social(root:string,keys:Keys={},send=fetch,duplicate=findD
       const link=hash(s.url);
       const related=new Set(entries.filter(([key,other])=>other.status!=="attachment" &&
         (key===sha || other.link===link)).map(([,other])=>other.id));
+      if (sha===reel) for (const id of linked) related.add(id);
+      const attachments=entries.filter(([,a])=>a.status==="attachment" && related.has(a.id));
+      for (const [key,other] of entries) {
+        if (other.status!=="images" || !related.has(other.id)) continue;
+        const image=readPhoneShare(root,"phone:"+key);
+        const count=attachments.filter(([,a])=>a.id===other.id && /^public-\d+\.jpg$/.test(a.attachment??"")).length;
+        if (image.imageCount!==count) related.delete(other.id);
+      }
       const parts=[remote.text, ...videoText({subtitles:remote.captions}).map(c=>c.text)];
-      for (const [blob,a] of entries) {
+      for (const [key,a] of attachments) {
+        const blob=a.blob??key;
         if (!/^[a-f0-9]{40}$/.test(blob) || a.status!=="attachment" || !related.has(a.id) || !a.attachment) continue;
         const output=path.join(dir,blob+".ocr");
         try {
@@ -171,10 +210,14 @@ export async function social(root:string,keys:Keys={},send=fetch,duplicate=findD
           if (frame.videoId===id && frame.frameHash && frame.spatial?.length) parts.push(frame.spatial[0].evidenceQuote);
         }
       }
-      if (s.excerpt && parts.some(Boolean)) parts.push(s.excerpt);
+      for (const [key,other] of entries) {
+        if (other.status==="images" && related.has(other.id)) parts.push(readPhoneShare(root,"phone:"+key).excerpt);
+      }
+      if (s.excerpt && !s.imageCount && parts.some(Boolean)) parts.push(s.excerpt);
       const evidence=[...new Set(parts.filter(Boolean))].join("\n").trim().slice(0,16000);
-      if (!evidence || /github_pat_|ghp_|-----BEGIN .*PRIVATE KEY/.test(evidence)) continue;
+      if (!evidence || /github_pat_|gh[pousr]_|-----BEGIN .*PRIVATE KEY|Bearer\s+\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(evidence)) continue;
       const digest=hash(evidence);
+      if (s.imageCount && !platform && !s.article) s.url=imageSource(digest);
       const done=prefix+"-"+digest+".queued";
       if (fs.existsSync(done) || duplicate(s.url,"")) continue;
       store(prefix+"-"+digest+".evidence",evidence);
