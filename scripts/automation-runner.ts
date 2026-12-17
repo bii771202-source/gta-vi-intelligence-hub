@@ -1,3 +1,4 @@
+import { syncPhone } from "./github-inbox.ts";
 import { discover, cachedArticle } from "./discovery.ts";
 import { scanLocalVideo } from "./local-video.ts";
 import { scanFrames } from "./frame-ocr.ts";
@@ -214,7 +215,7 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
   let feeds: FeedImportResult[] = [];
   let analysis = { received: 0, analyzed: 0, duplicates: 0, quarantined: 0, published: 0, errors: [] as { name: string; reason?: string }[] };
   let error: string | null = null;
-  let muse, publication, frames, discovery, localVideo;
+  let githubInbox, muse, publication, frames, discovery, localVideo;
   const isolatedErrors: string[] = [];
   async function isolated<T>(name: string, task?: () => T | Promise<T>) {
     try { return await task?.(); }
@@ -228,6 +229,10 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
       !(fs.existsSync(path.join(dependencies.root, "data/inbox")) &&
         fs.readdirSync(path.join(dependencies.root, "data/inbox")).some(f => f.endsWith(".json")))) {
       discovery = await isolated("discovery", dependencies.discovery);
+    }
+    if (fs.existsSync(path.join(stateDir, "github-inbox.enabled"))) {
+      githubInbox = syncPhone(dependencies.root);
+      if (githubInbox.error) isolatedErrors.push("GitHub Inbox " + githubInbox.error);
     }
     localVideo = await isolated("video", dependencies.localVideo);
     muse = await isolated("Muse", dependencies.syncMuse);
@@ -289,6 +294,7 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
       completedAt: dependencies.now(),
       result: error ? "failed" : "success",
       sources: feedStats,
+      githubInbox: githubInbox ?? null,
       discovery: discovery ?? null,
       localVideo: localVideo ?? null,
       frames: frames ?? null,

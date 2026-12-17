@@ -1,3 +1,4 @@
+import { readPhoneShare } from "./github-inbox.ts";
 import { spawnSync } from "node:child_process";
 import { place, places, normalizeLabels } from "../src/lib/places.ts";
 import { createHash } from "node:crypto";
@@ -121,6 +122,19 @@ export async function processIntakeFile(
     fs.readFileSync(inboxPath, "utf8"),
   ) as InboxItem;
 
+  const phone = item.note?.startsWith("phone:") ? readPhoneShare(dependencies.root,item.note) : undefined;
+  if (phone && !phone.article && !phone.excerpt) {
+    if (phone.body) {
+      try {
+        const result = await dependencies.generate("Private share",phone.body,"private");
+        const spatial = validateSpatialCandidates(result.spatialCandidates ?? [],phone.body);
+        const dest = path.join(dependencies.root,".automation","github-inbox",phone.id+".analysis");
+        if (!fs.existsSync(dest)) writeExclusive(dest,{spatial});
+      } catch { throw Error("私人文字分析失敗，原文已保留。"); }
+    }
+    throw Error("僅私人分享，缺少可公開引用的來源原文。");
+  }
+  if (phone && item.url !== phone.url) throw Error("分享來源不符");
   if (!item.url || !item.titleOriginal || !item.retrievedAt) {
     throw new Error("Inbox 缺少必要欄位 url、titleOriginal 或 retrievedAt。");
   }
@@ -143,9 +157,11 @@ export async function processIntakeFile(
     throw new Error(`重複情報，拒絕匯入：${duplicate}`);
   }
 
-  const article = await dependencies.fetchArticle(articleUrl,item.note);
+  const article = phone?.excerpt
+    ? { title: source.name+" 公開摘錄 "+createHash("sha256").update(articleUrl).digest("hex").slice(0,16), content:phone.excerpt, url:articleUrl }
+    : await dependencies.fetchArticle(articleUrl,item.note);
 
-  if (article.content.trim().length < 500) {
+  if (!phone?.excerpt && article.content.trim().length < 500) {
     throw new Error("文章全文不足 500 字元。");
   }
 
@@ -162,7 +178,7 @@ export async function processIntakeFile(
       language: item.language || "en",
       publishedAt: item.publishedAt ?? null,
       retrievedAt: item.retrievedAt,
-      readStatus: "full_content",
+      readStatus: phone?.excerpt ? "partial_content" : "full_content",
     }],
   }));
 

@@ -80,5 +80,37 @@
     "homepage": "https://www.windowscentral.com/",
     "verificationEligible": false,
     "independenceGroup": "windows-central"
+  },
+  {
+    "id": "instagram-com",
+    "name": "Instagram",
+    "kind": "community",
+    "homepage": "https://instagram.com/",
+    "verificationEligible": false,
+    "independenceGroup": "instagram"
+  },
+  {
+    "id": "threads-net",
+    "name": "Threads",
+    "kind": "community",
+    "homepage": "https://threads.net/",
+    "verificationEligible": false,
+    "independenceGroup": "threads"
+  },
+  {
+    "id": "threads-com",
+    "name": "Threads",
+    "kind": "community",
+    "homepage": "https://threads.com/",
+    "verificationEligible": false,
+    "independenceGroup": "threads"
+  },
+  {
+    "id": "youtube-com",
+    "name": "YouTube",
+    "kind": "community",
+    "homepage": "https://youtube.com/",
+    "verificationEligible": false,
+    "independenceGroup": "youtube"
   }
 ]
