@@ -21,3 +21,7 @@
 串接任何 API 前，重新閱讀當時的條款。金鑰只放 GitHub Actions Secrets，絕不寫進 repo 或前端。
 
 自動 Feed 匯入目前全部停用。啟用某來源前，需先確認其條款允許 RSS 自動讀取；工作流只保存標題、網址、日期等中繼資料，PR 內容仍須人工審核。
+
+## 公開索引核對（2026-12-17）
+
+gta.guide 的 [robots.txt](https://gta.guide/robots.txt) 明列全站 Allow 與[公開索引](https://gta.guide/sitemap.xml)，兩者均回應 200。首頁與索引未找到另列的自動存取條款。只以低頻率讀取已核准的公開分類與文章。robots 僅表示爬取規則，不授予內容轉載權。若規則或權利人要求改變，停止來源並重新核對。Insider Gaming 回應 403，不列入搜尋。Rockstar 及社群平台不新增自動讀取入口。RSS 持續關閉。

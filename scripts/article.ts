@@ -44,7 +44,7 @@ export function validateArticleUrl(value: string): URL {
   return url;
 }
 
-async function readLimitedResponse(response: Response): Promise<string> {
+export async function readLimitedResponse(response: Response): Promise<string> {
   if (!response.body) {
     throw new Error("文章回應沒有可讀取的內容。");
   }

@@ -29,7 +29,7 @@ put("synthetic");
 let id = "";
 const commands: string[] = [];
 const deps = {
-  ...defaults, root, publish: undefined, syncMuse: undefined, runFeeds: async () => [], latestDeployment: async () => null,
+  ...defaults, root, discovery:undefined, localVideo:undefined, publish: undefined, syncMuse: undefined, runFeeds: async () => [], latestDeployment: async () => null,
   runIntake: async () => {
     const results = await runOllamaIntake({
       root, inbox: INBOX, processed: path.join(INBOX, "processed"), quarantine: path.join(INBOX, "quarantine"), sources: getSources(), findDuplicate,

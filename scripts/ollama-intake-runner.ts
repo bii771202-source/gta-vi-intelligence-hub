@@ -29,7 +29,7 @@ export interface OllamaIntakeDependencies {
   quarantine: string;
   sources: Source[];
   findDuplicate(url: string, title: string, excludeFile: string): string | null;
-  fetchArticle(url: string): Promise<ArticleContent>;
+  fetchArticle(url: string, note?: string): Promise<ArticleContent>;
   generate(
     title: string,
     content: string,
@@ -143,7 +143,7 @@ export async function processIntakeFile(
     throw new Error(`重複情報，拒絕匯入：${duplicate}`);
   }
 
-  const article = await dependencies.fetchArticle(articleUrl);
+  const article = await dependencies.fetchArticle(articleUrl,item.note);
 
   if (article.content.trim().length < 500) {
     throw new Error("文章全文不足 500 字元。");

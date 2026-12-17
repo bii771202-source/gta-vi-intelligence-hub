@@ -1,3 +1,5 @@
+import { discover, cachedArticle } from "./discovery.ts";
+import { scanLocalVideo } from "./local-video.ts";
 import { scanFrames } from "./frame-ocr.ts";
 import { recorder, enabled } from "./intake-policy.ts";
 import os from "node:os";
@@ -21,6 +23,8 @@ const MAX_BUFFER = 8 * 1024 * 1024;
 
 export interface AutomationDependencies {
   root: string;
+  discovery?(): Promise<Awaited<ReturnType<typeof discover>>>;
+  localVideo?(): ReturnType<typeof scanLocalVideo>;
   scanFrames?(): Promise<Awaited<ReturnType<typeof scanFrames>>>;
   syncMuse?(): Promise<Awaited<ReturnType<typeof syncMuse>>>;
   publish?(): Promise<Awaited<ReturnType<typeof releasePages>>>;
@@ -152,6 +156,8 @@ async function latestGitHubDeployment(previous: unknown): Promise<unknown> {
 
 export const defaultAutomationDependencies: AutomationDependencies = {
   root: process.cwd(),
+  discovery: () => discover(process.cwd()),
+  localVideo: () => scanLocalVideo(process.cwd()),
   scanFrames: () => scanFrames(process.cwd()),
   syncMuse: () => syncMuse(process.cwd()),
   publish: () => releasePages(process.cwd(), (name, args) => runCommand(name, args, process.cwd())),
@@ -164,7 +170,7 @@ export const defaultAutomationDependencies: AutomationDependencies = {
     quarantine: path.join(INBOX, "quarantine"),
     sources: getSources(),
     findDuplicate,
-    fetchArticle,
+    fetchArticle: async (url, note) => note === "discovery:gta-guide" ? cachedArticle(process.cwd(), url) : fetchArticle(url),
     recordBatch: recorder(process.cwd()),
     generate: askOllama,
     today: () => new Date().toISOString().slice(0, 10),
@@ -208,14 +214,26 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
   let feeds: FeedImportResult[] = [];
   let analysis = { received: 0, analyzed: 0, duplicates: 0, quarantined: 0, published: 0, errors: [] as { name: string; reason?: string }[] };
   let error: string | null = null;
-  let muse, publication, frames;
+  let muse, publication, frames, discovery, localVideo;
+  const isolatedErrors: string[] = [];
+  async function isolated<T>(name: string, task?: () => T | Promise<T>) {
+    try { return await task?.(); }
+    catch (error) { isolatedErrors.push(name + " " + String(error)); }
+  }
   let build = "skipped_no_published_data_change";
   try {
-    muse = await dependencies.syncMuse?.();
-    frames = await dependencies.scanFrames?.();
-    feeds = await dependencies.runFeeds();
-    const feedErrors = feeds.filter((feed) => feed.error);
-    if (feedErrors.length) throw new Error(`來源收集失敗：${feedErrors.map((feed) => `${feed.name}: ${feed.error}`).join("; ")}`);
+    if (!fs.existsSync(path.join(stateDir, "pages.pending.json")) &&
+      !fs.existsSync(path.join(stateDir, "batch.json")) &&
+      fs.existsSync(path.join(stateDir, "discovery.enabled")) &&
+      !(fs.existsSync(path.join(dependencies.root, "data/inbox")) &&
+        fs.readdirSync(path.join(dependencies.root, "data/inbox")).some(f => f.endsWith(".json")))) {
+      discovery = await isolated("discovery", dependencies.discovery);
+    }
+    localVideo = await isolated("video", dependencies.localVideo);
+    muse = await isolated("Muse", dependencies.syncMuse);
+    frames = await isolated("OCR", dependencies.scanFrames);
+    feeds = await isolated("feeds", () => dependencies.runFeeds()) ?? [];
+    for (const feed of feeds) if (feed.error) isolatedErrors.push(feed.name + " " + feed.error);
     if (!fs.existsSync(path.join(stateDir, "pages.pending.json"))) {
       await dependencies.checkModel();
       analysis = intakeStats(await dependencies.runIntake());
@@ -243,7 +261,7 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
       await dependencies.command("npm", ["run", "validate"]);
       build = "not_needed_no_formal_data_change";
     }
-    const errors = [...(muse?.errors ?? []), ...(frames?.errors ?? [])];
+    const errors = [...isolatedErrors, ...(discovery?.error ? [discovery.error] : []), ...(localVideo?.errors ?? []), ...(muse?.errors ?? []), ...(frames?.errors ?? [])];
     if (errors.length) throw Error(errors.join("; "));
   } catch (caught) {
     error = caught instanceof Error ? caught.message : String(caught);
@@ -271,6 +289,8 @@ async function runLocked(dependencies: AutomationDependencies, stateDir: string,
       completedAt: dependencies.now(),
       result: error ? "failed" : "success",
       sources: feedStats,
+      discovery: discovery ?? null,
+      localVideo: localVideo ?? null,
       frames: frames ?? null,
       muse: muse ?? null,
       publication: publication ?? null,
