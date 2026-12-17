@@ -15,6 +15,7 @@ import {
   plainUrl,
   quarantineFileExclusive,
 } from "./ollama-intake-core.ts";
+import { validateSpatialCandidates } from "./spatial-extraction.ts";
 
 const MODEL = "qwen2.5:3b";
 
@@ -148,7 +149,10 @@ export async function processIntakeFile(
     article.content,
     sourceRef,
   );
-  const { category, tags, ...aiOutput } = generated;
+  const { category, tags, spatialCandidates, ...aiOutput } = generated;
+  const spatial = parseWithContext("spatialCandidates", () =>
+    validateSpatialCandidates(spatialCandidates ?? [], article.content),
+  );
 
   const ai = parseWithContext("intakeAiSchema", () => intakeAiSchema.parse({
     ...aiOutput,
@@ -177,6 +181,22 @@ export async function processIntakeFile(
     updatedAt: dependencies.today(),
     chapter: "未標示",
     contentNature: inferContentNature(ai.claims),
+    ...(spatial.some((candidate) => candidate.field === "locations")
+      ? { locations: [...new Set(spatial.filter((candidate) => candidate.field === "locations").map((candidate) => candidate.value))] }
+      : {}),
+    ...(spatial.some((candidate) => candidate.field === "mapInfo")
+      ? { mapInfo: [...new Set(spatial.filter((candidate) => candidate.field === "mapInfo").map((candidate) => candidate.value))] }
+      : {}),
+    ...(spatial.length > 0
+      ? {
+          spatialEvidence: spatial.map((candidate) => ({
+            field: candidate.field,
+            value: candidate.value,
+            sourceRef,
+            evidenceQuote: candidate.evidenceQuote,
+          })),
+        }
+      : {}),
   }));
 
   const dataDirs = ["raw", "ai", "entries"];

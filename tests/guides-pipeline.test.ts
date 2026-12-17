@@ -15,7 +15,16 @@ test("讀檔流程與驗證腳本：草稿、核准、改稿、無效引用、�
   const id = fs.readdirSync(path.join(tmp, "data", "entries"))[0]!.replace(/\.json$/, "");
     const entryFile = path.join(tmp, "data", "entries", `${id}.json`);
     const entryMetadata = JSON.parse(fs.readFileSync(entryFile, "utf8"));
-    fs.writeFileSync(entryFile, JSON.stringify({ ...entryMetadata, locations: ["Synthetic guide test location"] }));
+    const sourceRef = "synthetic-guide-test-source";
+    fs.writeFileSync(entryFile, JSON.stringify({
+      ...entryMetadata,
+      locations: ["Synthetic guide test location"],
+      spatialEvidence: [{ field: "locations", value: "Synthetic guide test location", sourceRef }],
+    }));
+    const rawFile = path.join(tmp, "data", "raw", `${id}.json`);
+    const raw = JSON.parse(fs.readFileSync(rawFile, "utf8"));
+    raw.sources[0].sourceRef = sourceRef;
+    fs.writeFileSync(rawFile, JSON.stringify(raw, null, 2));
   const file = (slug: string) => path.join(guideDir, `${slug}.md`);
   const write = (slug: string, ref: string) =>
     fs.writeFileSync(

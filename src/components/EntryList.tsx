@@ -20,35 +20,50 @@ export function EntryList({ entries, empty }: { entries: Entry[]; empty?: string
       {entries.map((e) => {
         const details = spatialDetails(e);
         return <li key={e.id}>
-          <Link href={`/intel/${e.id}/`} className="group flex gap-4 py-4 hover:bg-panel">
-            <GradeBadge grade={e.credibility} />
-            <span className="min-w-0">
-              <span className="block font-bold group-hover:text-signal">{e.titleZh}</span>
-              <span className="line-clamp-2 text-sm text-muted">{e.summaryZh}</span>
+          <article className="py-4">
+            <div className="flex gap-4">
+              <GradeBadge grade={e.credibility} />
+              <div className="min-w-0">
+                <Link href={`/intel/${e.id}/`} className="font-bold hover:text-signal">{e.titleZh}</Link>
+                <p className="line-clamp-2 text-sm text-muted">{e.summaryZh}</p>
+              </div>
+            </div>
+            <div className="ml-11">
               {details.map((detail) => (
-                <span key={detail.label} className="mt-1 block text-xs text-muted">
-                  {detail.label}：{detail.value}
-                </span>
+                <div key={detail.label} className="mt-1 text-xs text-muted">
+                  <p>{detail.label}：{detail.value}</p>
+                  {detail.sources.length > 0 && (
+                    <ul className="flex flex-wrap gap-x-3">
+                      {detail.sources.map((source) => (
+                        <li key={source.sourceRef}>
+                          <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="text-signal underline">
+                            來源：{source.sourceName ?? source.titleOriginal}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               ))}
               {getPublishWarnings(e).length > 0 && (
-                <span className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   {getPublishWarnings(e).map((warning) => (
                     <span key={warning} className="border border-flare px-2 py-1 text-xs text-flare">
                       {warning}
                     </span>
                   ))}
-                </span>
+                </div>
               )}
-              <span className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
+              <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
                 <span>
                   {e.sources[0]!.sourceName}
                   {e.sources.length > 1 && ` 等 ${e.sources.length} 個來源`}
                 </span>
                 {e.publishedAt && <time dateTime={e.publishedAt}>{e.publishedAt}</time>}
                 {e.prelaunch && <span className="text-flare">上市前情報</span>}
-              </span>
-            </span>
-          </Link>
+              </div>
+            </div>
+          </article>
         </li>;
       })}
     </ul>

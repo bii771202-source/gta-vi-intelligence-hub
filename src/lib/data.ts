@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { aiSchema, entrySchema, humanSchema, rawSchema, sourceSchema, type Entry, type Source } from "./types.ts";
 import type { SearchDoc } from "./search.ts";
 import { getClaimVerificationStatus, getClaimsVerificationStatus, hasReadableDirectSourceEvidence, hasVerifiedSourceEvidence, publishBlocker } from "./publish.ts";
+import { locationTranslationProblems, spatialEvidenceProblems } from "./spatial.ts";
 
 const ROOT = process.cwd();
 
@@ -53,6 +54,14 @@ export function getEntries(): Entry[] {
       const raw = raws.get(meta.id);
       const ai = ais.get(meta.id);
       if (!raw || !ai) throw new Error(`${meta.id}: 缺少 raw 或 ai 檔案`);
+      const spatialIssues = spatialEvidenceProblems(meta, raw.sources);
+      if (spatialIssues.length > 0) {
+        throw new Error(`${meta.id}: 空間資訊來源依據錯誤 — ${spatialIssues.join("；")}`);
+      }
+      const translationIssues = locationTranslationProblems(meta);
+      if (translationIssues.length > 0) {
+        throw new Error(`${meta.id}: 地點翻譯資料錯誤 — ${translationIssues.join("；")}`);
+      }
       const human = humans.get(meta.id) ?? null;
       const merged = raw.sources.map((s) => {
         const source = sources.get(s.sourceId);

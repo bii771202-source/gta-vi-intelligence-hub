@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasPublishableSpatialInformation, spatialDetails, spatialInfoText } from "../src/lib/spatial.ts";
+import { getEntries, getPublicEntries } from "../src/lib/data.ts";
+import { hasPublishableSpatialInformation, locationTranslationProblems, spatialDetails, spatialEvidenceProblems, spatialInfoText } from "../src/lib/spatial.ts";
 
 test("spatial info requires meaningful content, including nested values", () => {
   for (const value of [undefined, null, "", "  \n", [], {}, [" ", null], { coordinates: [] }, false]) {
@@ -15,7 +16,89 @@ test("either locations or mapInfo qualifies and details expose both populated fi
   assert.equal(hasPublishableSpatialInformation({ mapInfo: { label: "Map reference" } }), true);
   assert.equal(hasPublishableSpatialInformation({ locations: " ", mapInfo: {} }), false);
   assert.deepEqual(spatialDetails({ locations: "Port Gellhorn", mapInfo: { marker: "North" } }), [
-    { label: "地點", value: "Port Gellhorn" },
-    { label: "地圖資訊", value: "marker: North" },
+    { label: "地點", value: "Port Gellhorn", sources: [] },
+    { label: "地圖資訊", value: "marker: North", sources: [] },
   ]);
+  const sourced = spatialDetails({
+    locations: "Vice City",
+    spatialEvidence: [{ field: "locations", value: "Vice City", sourceRef: "source-city" }],
+    sources: [{ sourceRef: "source-city", sourceName: "Rockstar", titleOriginal: "World page", url: "https://example.com/world" }],
+  });
+  assert.equal(sourced[0]?.sources[0]?.sourceName, "Rockstar");
+});
+
+test("編輯者地點翻譯同時顯示英文與繁中，地堡保留描述性質", () => {
+  const detail = spatialDetails({
+    locations: ["Vice City", "Presidential Bunker"],
+    locationTranslations: [
+      { original: "Vice City", traditionalChinese: "罪惡市", kind: "proper_name", spatialValue: "Vice City" },
+      { original: "The President’s Secret Bunker", traditionalChinese: "總統秘密地堡", kind: "location_description", spatialValue: "Presidential Bunker" },
+    ],
+  })[0]!;
+  assert.match(detail.value, /Vice City（罪惡市）/);
+  assert.match(detail.value, /The President’s Secret Bunker（總統秘密地堡；地點描述，非正式地名）/);
+});
+
+test("地點翻譯不能引入 locations 中不存在的地點", () => {
+  assert.deepEqual(locationTranslationProblems({
+    locations: ["Leonida"],
+    locationTranslations: [{ original: "Invented region", traditionalChinese: "虛構地區", kind: "proper_name", spatialValue: "Invented region" }],
+  }), ["地點翻譯「Invented region」未對應既有 locations 值「Invented region」"]);
+});
+
+test("every spatial value needs a matching direct sourceRef, regardless of source readability", () => {
+  const item = {
+    locations: ["Leonida Keys", "Vice City"],
+    spatialEvidence: [
+      { field: "locations" as const, value: "Leonida Keys", sourceRef: "source-keys" },
+      { field: "locations" as const, value: "Vice City", sourceRef: "source-city" },
+    ],
+  };
+  const sources = [
+    { sourceRef: "source-keys", readStatus: "inaccessible" },
+    { sourceRef: "source-city", readStatus: "full_content" },
+  ];
+  assert.deepEqual(spatialEvidenceProblems(item, sources), []);
+  assert.match(spatialEvidenceProblems({ locations: ["Leonida Keys"] }, sources).join(" "), /缺少有效的直接來源參照/);
+  assert.match(spatialEvidenceProblems(item, [{ sourceRef: "source-keys", relation: "warning" }, sources[1]!]).join(" "), /不是直接來源/);
+  assert.match(spatialEvidenceProblems({
+    mapInfo: { marker: "Ammu-Nation" },
+    spatialEvidence: [{ field: "mapInfo", value: "wrong value", sourceRef: "source-keys" }],
+  }, sources).join(" "), /mapInfo 值.*缺少有效的直接來源參照/);
+});
+
+test("all existing spatial metadata has source support and enters the shared public set", () => {
+  const entries = getEntries();
+  const spatialEntries = entries.filter((entry) => hasPublishableSpatialInformation(entry));
+  assert.deepEqual(spatialEntries.map((entry) => entry.id).sort(), [
+    "character-jason",
+    "character-lucia",
+    "location-leonida",
+    "location-vice-city",
+    "money-sunken-treasure",
+    "presidential-bunker-easter-egg",
+    "tip-stash-cash",
+    "weapon-suppressor",
+  ]);
+  for (const entry of spatialEntries) {
+    assert.deepEqual(spatialEvidenceProblems(entry, entry.raw.sources), [], entry.id);
+  }
+  const publicIds = new Set(getPublicEntries().map((entry) => entry.id));
+  assert.ok(spatialEntries.every((entry) => publicIds.has(entry.id)));
+});
+
+test("only source-supported spatial wording is stored for Jason and gameplay-only tips", () => {
+  const entries = getEntries();
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const jason = byId.get("character-jason");
+  assert.equal(jason?.locations, "the Keys");
+  assert.deepEqual(spatialEvidenceProblems(jason!, jason!.raw.sources), []);
+
+  for (const id of ["tip-focus-mode", "tip-lower-heat"]) {
+    const entry = byId.get(id)!;
+    assert.equal(hasPublishableSpatialInformation(entry), false, `${id} has no verified map location or map marking`);
+  }
+  const publicIds = new Set(getPublicEntries().map((entry) => entry.id));
+  assert.equal(publicIds.has("tip-focus-mode"), false);
+  assert.equal(publicIds.has("tip-lower-heat"), false);
 });

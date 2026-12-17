@@ -170,6 +170,25 @@ export const intakeAiSchema = aiSchema.extend({
   claims: claimsSchema,
 });
 
+export const spatialEvidenceSchema = z.strictObject({
+  field: z.enum(["locations", "mapInfo"]),
+  /** Exact non-empty leaf text in the corresponding spatial field. */
+  value: z.string().trim().min(1),
+  /** Must resolve to exactly one raw.sources[].sourceRef on the same entry. */
+  sourceRef: id,
+  /** Optional short verbatim excerpt; intake verifies it against the fetched text. */
+  evidenceQuote: z.string().trim().min(1).max(400).optional(),
+});
+
+/** Editor-authored Traditional Chinese labels for existing English spatial values. */
+export const locationTranslationSchema = z.strictObject({
+  original: z.string().trim().min(1),
+  traditionalChinese: z.string().trim().min(1),
+  kind: z.enum(["proper_name", "location_description"]),
+  /** Existing locations leaf this label translates; does not add spatial evidence. */
+  spatialValue: z.string().trim().min(1),
+});
+
 export const entrySchema = z.strictObject({
   id,
   category: z.enum(slugs),
@@ -179,6 +198,10 @@ export const entrySchema = z.strictObject({
   /** Spatial values are curated in entries metadata; AI schemas must not emit them. */
   locations: z.unknown().optional(),
   mapInfo: z.unknown().optional(),
+  /** Editor-authored source trail for each value in locations/mapInfo. */
+  spatialEvidence: z.array(spatialEvidenceSchema).optional(),
+  /** Translation metadata only; spatialValue must already exist in locations. */
+  locationTranslations: z.array(locationTranslationSchema).optional(),
   /** A 級實測紀錄；真人需記錄平台、版本與可重現步驟。 */
   testRecords: z.array(z.strictObject({
     platform: z.string().trim().min(1),

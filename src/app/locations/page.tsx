@@ -23,9 +23,20 @@ export default function LocationsPage() {
         {locations.map((location) => (
           <article key={location.id} className="space-y-4 border border-line bg-panel p-5">
             {spatialDetails(location).map((detail) => (
-              <p key={detail.label} className="text-sm">
-                <strong>{detail.label}：</strong>{detail.value}
-              </p>
+              <div key={detail.label} className="text-sm">
+                <p><strong>{detail.label}：</strong>{detail.value}</p>
+                {detail.sources.length > 0 && (
+                  <ul className="mt-1 flex flex-wrap gap-x-3 text-xs">
+                    {detail.sources.map((source) => (
+                      <li key={source.sourceRef}>
+                        <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="text-signal underline">
+                          來源：{source.sourceName ?? source.titleOriginal}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ))}
             <div className="flex items-start justify-between gap-3">
               <div>

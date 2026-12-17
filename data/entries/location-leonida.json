@@ -8,5 +8,21 @@
   "credibilityReason": "Rockstar 官方頁面。",
   "prelaunch": false,
   "updatedAt": "2026-12-10",
-  "verificationStatus": "verified"
+  "verificationStatus": "verified",
+  "locations": "Leonida",
+  "locationTranslations": [
+    {
+      "original": "Leonida",
+      "traditionalChinese": "雷歐奈達州",
+      "kind": "proper_name",
+      "spatialValue": "Leonida"
+    }
+  ],
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "Leonida",
+      "sourceRef": "rockstar-vi-overview-2026"
+    }
+  ]
 }

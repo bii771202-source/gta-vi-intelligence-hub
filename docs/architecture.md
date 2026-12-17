@@ -16,9 +16,13 @@ GitHub Pages 限制（[官方文件](https://docs.github.com/en/pages/getting-st
 
 ## 資料流
 ```
-來源網址 / RSS → data/inbox（待整理）
-             → data/raw + data/ai + data/entries（+ data/human 人工修正）
-             → npm run validate → next build → out/ → GitHub Pages
+已授權 RSS（目前全部停用）／人工提交 URL → data/inbox
+             → 本機 Ollama 分析（qwen2.5:3b）
+             → data/raw + data/ai + data/entries
+             → 逐字空間證據閘門 → npm run validate → 搜尋索引
+             → next build → out/ → GitHub Pages Actions
+
+Muse 資料目前由帳號持有人匯出後交給 `npm run muse-convert`；轉換報告保留隔離狀態，不建立正式情報。此 repo 沒有 Muse 官方 API connector 或可用憑證。Ollama 只處理允許網域的文章正文；目前不具備影片畫面理解能力。GitHub Pages 只會在 main 有新提交時由 Actions 建置部署；本機 intake 不會自行推送或發布到遠端。
 ```
 
 ## 搜尋

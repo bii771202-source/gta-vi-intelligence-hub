@@ -117,6 +117,18 @@ test("搜尋索引、分類與 sitemap 候選只包含具有 locations 或 mapIn
   assert.deepEqual(selectPublicGuides([blockedGuide], excluded), []);
 });
 
+test("既有地點情報的中英文名稱都能由全站索引搜尋", () => {
+  const locationEntries = getPublicEntries().filter((entry) => [
+    "location-leonida", "location-vice-city", "presidential-bunker-easter-egg",
+  ].includes(entry.id));
+  const intelDocs = buildSiteDocs(locationEntries, []).filter((doc) => doc.type === "intel");
+  for (const query of ["Leonida", "雷歐奈達州", "Vice City", "罪惡市", "The President’s Secret Bunker", "總統秘密地堡"]) {
+    assert.ok(searchDocs(intelDocs, query).length > 0, `搜尋不到 ${query}`);
+  }
+  const bunker = intelDocs.find((doc) => doc.id === "presidential-bunker-easter-egg")!;
+  assert.match(`${bunker.body} ${bunker.summaryZh}`, /地點描述，非正式地名/);
+});
+
 test("可用攻略標題、內文與表格文字找到攻略", () => {
   for (const query of ["測試攻略", "測試段落", "存放位置", "表格儲存格"]) {
     assert.ok(hrefs(query).includes("/guides/test-guide/"), query);

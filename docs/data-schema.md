@@ -9,6 +9,7 @@
 | 英文原始標題、原始網址、原始語言、發布日期 | `raw/` 的 `sources[]`（第一個為主要來源） |
 | 原始來源 | `raw/` 的 `sourceId` → `sources.json` |
 | 分類、標籤、可信度、最後更新、上市前、地點與地圖資訊 | `entries/` |
+| 既有地點值的繁中翻譯（保留英文原名；不新增空間主張） | `entries.locationTranslations[]` |
 | A 級實測紀錄（平台、遊戲版本、測試日期、重現步驟） | `entries.testRecords[]`（只能由實測者提供） |
 | A 級實測紀錄（平台、遊戲版本、測試日期、重現步驟） | `entries.testRecords[]`（只能由實測者提供） |
 | 查證狀態（選填 `verificationStatus`） | `entries/`，定義見 verification-policy.md |
@@ -18,6 +19,10 @@
 | 人工審核 | `human/<id>.json` 存在即為已審核 |
 
 `entries/<id>.json` 可選填 `locations` 與 `mapInfo`。至少一欄有非空白文字或有限數字（可巢狀放在陣列／物件內）才符合情報發布條件；兩欄都缺漏、空白、null 或只含空陣列／空物件時不發布。可信度、查證狀態、過期、步驟、章節、來源可讀性和人工審核不構成發布門檻。這兩欄只能依來源由編輯整理，AI 不得補造地點、地圖內容或座標；AI 輸出 schema 刻意不接受這些欄位。
+
+每個 `locations`／`mapInfo` 的有效文字或數值葉節點，都必須在同一 metadata 檔加入 `spatialEvidence`：`{ "field": "locations", "value": "與欄位值完全相同", "sourceRef": "raw.sources[].sourceRef" }`。`field` 可為 `locations` 或 `mapInfo`；`value` 必須對應該欄的實際值；`sourceRef` 必須唯一指向同筆情報的直接來源。Ollama intake 的空間擷取只接受原文逐字引句，會檢查值與引句相符，並要求明確地理或地圖語境；`evidenceQuote` 保存不超過 400 字元的核對片段。來源閱讀狀態不影響來源參照有效性。來源關係為 `warning`、`context` 或 `supersedes` 的記錄不能作為空間資訊依據。缺少、無法匹配或指向非直接來源的空間證據會讓資料驗證失敗。此文字擷取器不讀取或辨識影片畫面。
+
+`locationTranslations[]` 是編輯者維護的顯示／搜尋翻譯，包含 `original`、`traditionalChinese`、`kind`（`proper_name` 或 `location_description`）和 `spatialValue`。`spatialValue` 必須完全對應同一筆資料既有的 `locations` 值；翻譯只作名稱呈現，不改寫位置欄位或來源證據。`location_description` 會顯示「地點描述，非正式地名」。
 
 ## 範例
 `data/raw/example.json`

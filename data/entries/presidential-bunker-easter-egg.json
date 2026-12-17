@@ -1,11 +1,103 @@
 {
   "id": "presidential-bunker-easter-egg",
   "category": "easter-eggs",
-  "tags": ["President Russo", "隱藏探索", "Vice City", "地下設施", "Focus"],
+  "tags": [
+    "President Russo",
+    "隱藏探索",
+    "Vice City",
+    "地下設施",
+    "Focus"
+  ],
   "credibility": "C",
   "credibilityReason": "單一媒體攻略來源；本站未實測，也未獨立交叉比對。",
   "prelaunch": false,
   "updatedAt": "2026-12-16",
   "verificationStatus": "partially_verified",
-  "contentNature": "factual_claim"
+  "contentNature": "factual_claim",
+  "locations": [
+    "Downtown Vice City",
+    "Joe S. Russo Memorial",
+    "Little Cuba",
+    "Jose Bermudez's apartment",
+    "Sharktooth Island",
+    "Waning Sands",
+    "Presidential Bunker",
+    "Grassrivers",
+    "IAA Blacksite",
+    "Big Pine"
+  ],
+  "mapInfo": {
+    "Sharktooth Island": "just north of Waning Sands; inaccessible by road",
+    "IAA Blacksite hatch": "in Grassrivers, south of the gun shop and left of Big Pine"
+  },
+  "locationTranslations": [
+    {
+      "original": "The President’s Secret Bunker",
+      "traditionalChinese": "總統秘密地堡",
+      "kind": "location_description",
+      "spatialValue": "Presidential Bunker"
+    }
+  ],
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "Downtown Vice City",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Joe S. Russo Memorial",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Little Cuba",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Jose Bermudez's apartment",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Sharktooth Island",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Waning Sands",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Presidential Bunker",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Grassrivers",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "IAA Blacksite",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "locations",
+      "value": "Big Pine",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "mapInfo",
+      "value": "just north of Waning Sands; inaccessible by road",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    },
+    {
+      "field": "mapInfo",
+      "value": "in Grassrivers, south of the gun shop and left of Big Pine",
+      "sourceRef": "windows-central-presidential-bunker-guide"
+    }
+  ]
 }

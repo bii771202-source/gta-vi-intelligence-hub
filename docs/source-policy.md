@@ -14,6 +14,7 @@
 | 提供 RSS/Atom 的網站 | `import-feed`（確認條款後啟用） | GitHub Actions 每週二、週五排程匯入，新增候選只開 PR，不會自動發布 |
 | Reddit | 人工提交網址 | 官方 Data API，需申請並遵守其條款 |
 | YouTube | 人工提交網址 | YouTube Data API（有配額） |
+| Muse.ai | 手動保存的匯出檔只做隔離轉換 | repo 沒有已核准 API connector、登入授權或同步憑證；不使用非官方端點／瀏覽器自動化 |
 | Threads / Instagram | 人工提交網址 | Meta 官方 API；公開內容搜尋受權限與審核限制，不保證可取得 |
 | Google 搜尋 | 人工查找 | 不爬取搜尋結果頁 |
 

@@ -255,9 +255,23 @@ function main() {
     videos: videoRecords,
   };
 
-  fs.writeFileSync(OUTPUT_FILE, `${JSON.stringify(report, null, 2)}\n`, {
-    flag: "wx",
-  });
+  const reportText = `${JSON.stringify(report, null, 2)}\n`;
+  const tempFile = `${OUTPUT_FILE}.tmp-${process.pid}`;
+  fs.writeFileSync(tempFile, reportText, { flag: "wx" });
+  try {
+    if (fs.existsSync(OUTPUT_FILE)) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      let backup = `${OUTPUT_FILE}.backup-${stamp}`;
+      for (let index = 1; fs.existsSync(backup); index++) {
+        backup = `${OUTPUT_FILE}.backup-${stamp}-${index}`;
+      }
+      fs.copyFileSync(OUTPUT_FILE, backup, fs.constants.COPYFILE_EXCL);
+    }
+    fs.renameSync(tempFile, OUTPUT_FILE);
+  } catch (error) {
+    fs.rmSync(tempFile, { force: true });
+    throw error;
+  }
 
   console.log(`轉換報告已建立：${path.relative(process.cwd(), OUTPUT_FILE)}`);
   console.log(`社群資料：${report.summary.socialTotal} 筆，全部隔離`);

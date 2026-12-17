@@ -8,6 +8,16 @@
       "language": "en",
       "publishedAt": null,
       "retrievedAt": "2026-12-10"
+    },
+    {
+      "sourceId": "rockstar",
+      "sourceRef": "rockstar-only-in-leonida-2026",
+      "titleOriginal": "Grand Theft Auto VI — Only in Leonida",
+      "url": "https://www.rockstargames.com/VI/only-in-leonida",
+      "language": "en",
+      "publishedAt": null,
+      "retrievedAt": "2026-12-17",
+      "readStatus": "full_content"
     }
   ]
 }

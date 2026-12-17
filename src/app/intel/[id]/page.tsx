@@ -97,6 +97,15 @@ export default async function IntelPage({ params }: Props) {
               <div key={detail.label}>
                 <dt className="font-bold text-muted">{detail.label}</dt>
                 <dd className="whitespace-pre-wrap break-words">{detail.value}</dd>
+                {detail.sources.length > 0 && (
+                  <dd className="mt-1 flex flex-wrap gap-x-3 text-xs">
+                    {detail.sources.map((source) => (
+                      <a key={source.sourceRef} href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="text-signal underline">
+                        空間資訊來源：{source.sourceName ?? source.titleOriginal}
+                      </a>
+                    ))}
+                  </dd>
+                )}
               </div>
             ))}
           </dl>

@@ -122,10 +122,12 @@ test("Muse 轉換只產生隔離報告，保留原始資料且不建立 claims",
     assert.equal(fs.readFileSync(videoPath, "utf8"), originalVideo);
     assert.equal(fs.existsSync(path.join(tmp, "data/inbox")), false);
 
-    assert.throws(
-      () => execFileSync(tsx, [script], { cwd: tmp, stdio: "pipe" }),
-      /conversion-report-v2\.json|EEXIST/,
-    );
+    const firstReport = fs.readFileSync(reportPath, "utf8");
+    execFileSync(tsx, [script], { cwd: tmp, stdio: "pipe" });
+    const backups = fs.readdirSync(dataDir).filter((name: string) => name.startsWith("conversion-report-v2.json.backup-"));
+    assert.equal(backups.length, 1);
+    assert.equal(fs.readFileSync(path.join(dataDir, backups[0]!), "utf8"), firstReport);
+    assert.equal(JSON.parse(fs.readFileSync(reportPath, "utf8")).summary.socialQuarantined, 2);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

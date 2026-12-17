@@ -12,5 +12,13 @@
   "prelaunch": false,
   "updatedAt": "2026-12-11",
   "featured": true,
-  "verificationStatus": "partially_verified"
+  "verificationStatus": "partially_verified",
+  "locations": "Jason's bedroom — loose floorboards stash",
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "Jason's bedroom — loose floorboards stash",
+      "sourceRef": "mmoculture-jason-bedroom-stash-2026"
+    }
+  ]
 }

@@ -55,9 +55,15 @@ test("地點與地圖資訊可由編輯者填入 entries，但 AI schema 拒絕�
     updatedAt: "2026-12-16", locations: ["source-backed test fixture"],
   };
   assert.equal(entrySchema.safeParse(metadata).success, true);
-  assert.equal(entrySchema.safeParse({ ...metadata, locations: undefined, mapInfo: { label: "fixture" } }).success, true);
+  assert.equal(entrySchema.safeParse({
+    ...metadata,
+    locations: undefined,
+    mapInfo: { label: "fixture" },
+    spatialEvidence: [{ field: "mapInfo", value: "fixture", sourceRef: "source-one" }],
+  }).success, true);
   assert.equal(aiSchema.safeParse({ ...legacyAi, locations: ["invented location"] }).success, false);
   assert.equal(intakeAiSchema.safeParse({ ...legacyAi, claims: [validClaim], mapInfo: { label: "invented map reference" } }).success, false);
+  assert.equal(aiSchema.safeParse({ ...legacyAi, spatialEvidence: [{ field: "locations", value: "invented", sourceRef: "source-one" }] }).success, false);
 });
 
 test("舊版 aiSchema 有 claims 時也可解析", () => {

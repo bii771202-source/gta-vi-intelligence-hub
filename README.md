@@ -10,6 +10,15 @@ npm ci
 npm run dev      # http://localhost:3000
 ```
 
+## 本機資料流程
+
+- `npm run add-url -- <文章網址>`：把網址保存到 `data/inbox/`；僅允許登錄且受支援的來源進入後續流程。
+- `npm run ollama-intake`：使用本機 Ollama `qwen2.5:3b` 讀取文章、去重及整理 claims；只有原文逐字引句且通過地理語境檢查的空間候選會寫入 metadata。沒有空間資料的項目不會進入公開清單，失敗項目會隔離。
+- `npm run muse-convert`：把 `data/muse/` 中已保存的兩份 Muse 匯出檔轉成隔離報告；不核准或發布候選。
+- `npm run validate && npm run build`：驗證資料並產生靜態網站。新內容要部署到 Pages，仍須依 repository 的 GitHub Actions 發布流程推送到 main。
+
+目前沒有 Muse 官方同步 connector、帳號授權或自動擷取工作流；影片畫面也不會被 Ollama 文字流程檢視。RSS feeds 全部停用，執行流程不會啟用它們。
+
 預覽正式靜態檔：`npm run build && npm run preview`
 
 ## 上傳到 GitHub

@@ -9,5 +9,13 @@
   "credibilityReason": "Rockstar 官方頁面。",
   "prelaunch": false,
   "updatedAt": "2026-12-10",
-  "verificationStatus": "verified"
+  "verificationStatus": "verified",
+  "locations": "the Keys",
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "the Keys",
+      "sourceRef": "rockstar-only-in-leonida-2026"
+    }
+  ]
 }

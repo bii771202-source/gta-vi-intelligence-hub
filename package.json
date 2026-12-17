@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "npm run validate && next build",
+    "build": "npm run validate && next build && npm run verify:export",
     "preview": "node scripts/preview.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
@@ -18,7 +18,10 @@
     "import-feed": "tsx scripts/import-feed.ts",
     "translate-queue": "tsx scripts/translate-queue.ts",
     "check": "npm run validate && npm run typecheck && npm run lint && npm test && npm run build",
-    "ollama-intake": "tsx scripts/ollama-intake.ts"
+    "ollama-intake": "tsx scripts/ollama-intake.ts",
+    "muse-convert": "tsx scripts/muse-convert.ts",
+    "verify:export": "tsx scripts/verify-static-export.ts",
+    "ollama-smoke": "tsx scripts/ollama-smoke.ts"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",

@@ -7,6 +7,10 @@ import test from "node:test";
 import type { Source } from "../src/lib/types.ts";
 import type { ArticleContent } from "../scripts/article.ts";
 import type { InboxItem } from "../scripts/lib.ts";
+import { buildSiteDocs } from "../src/lib/siteIndex.ts";
+import { searchDocs } from "../src/lib/search.ts";
+import { getEntries } from "../src/lib/data.ts";
+import { publishBlocker } from "../src/lib/publish.ts";
 import {
   runOllamaIntake,
   type OllamaIntakeDependencies,
@@ -26,6 +30,8 @@ function fixture(options: {
   articleLength?: number;
   duplicate?: string | null;
   generatedSourceRef?: string;
+  spatialCandidates?: unknown;
+  articleContent?: string;
 } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ollama-intake-test-"));
   const inbox = path.join(root, "inbox");
@@ -52,7 +58,7 @@ function fixture(options: {
 
   const article: ArticleContent = {
     title: "Example GTA VI article",
-    content: "GTA VI article content. ".repeat(
+    content: options.articleContent ?? "GTA VI article content. ".repeat(
       options.articleLength === undefined ? 30 : options.articleLength,
     ),
     url: item.url,
@@ -82,6 +88,7 @@ function fixture(options: {
           sourceRefs: [options.generatedSourceRef ?? sourceRef],
           contentNature: "factual_claim",
         }],
+        ...(options.spatialCandidates === undefined ? {} : { spatialCandidates: options.spatialCandidates }),
       };
     },
     today: () => today,
@@ -118,6 +125,68 @@ test("成功匯入：寫入三份資料並移至 processed", async () => {
     assert.equal(fs.existsSync(path.join(f.inbox, "item.json")), false);
   } finally {
     f.cleanup();
+  }
+});
+
+test("端到端：逐字來源地點進入 metadata、符合發布規則並可搜尋", async () => {
+  const quote = "The town of Port Gellhorn is located in Leonida.";
+  const f = fixture({
+    articleContent: `${quote} ${"GTA VI source-backed article text. ".repeat(30)}`,
+    spatialCandidates: [{ field: "locations", value: "Port Gellhorn", evidenceQuote: quote }],
+  });
+  try {
+    const [result] = await runOllamaIntake(f.dependencies);
+    assert.equal(result?.status, "processed");
+    const id = result!.id!;
+    const meta = JSON.parse(fs.readFileSync(path.join(f.root, "data/entries", `${id}.json`), "utf8"));
+    const ai = JSON.parse(fs.readFileSync(path.join(f.root, "data/ai", `${id}.json`), "utf8"));
+    const raw = JSON.parse(fs.readFileSync(path.join(f.root, "data/raw", `${id}.json`), "utf8"));
+    assert.deepEqual(meta.locations, ["Port Gellhorn"]);
+    assert.equal(meta.spatialEvidence[0].sourceRef, raw.sources[0].sourceRef);
+    assert.equal(meta.spatialEvidence[0].evidenceQuote, quote);
+    assert.equal(publishBlocker(meta), null);
+
+    const base = getEntries()[0]!;
+    const source = { ...base.sources[0]!, ...raw.sources[0], sourceName: "MMO Culture" };
+    const endToEndEntry = {
+      ...base,
+      ...meta,
+      id,
+      titleZh: ai.titleZh,
+      summaryZh: ai.summaryZh,
+      sources: [source],
+      raw,
+      ai,
+    };
+    const docs = buildSiteDocs([endToEndEntry], []).filter((doc) => doc.type === "intel");
+    assert.equal(docs.length, 1);
+    assert.equal(searchDocs(docs, "Port Gellhorn")[0]?.id, id);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("無有效空間資訊不發布；虛構引句會被隔離", async () => {
+  const noSpatial = fixture();
+  try {
+    const [result] = await runOllamaIntake(noSpatial.dependencies);
+    assert.equal(result?.status, "processed");
+    const meta = JSON.parse(fs.readFileSync(path.join(noSpatial.root, "data/entries", `${result!.id}.json`), "utf8"));
+    assert.notEqual(publishBlocker(meta), null);
+  } finally {
+    noSpatial.cleanup();
+  }
+
+  const fabricated = fixture({ spatialCandidates: [{
+    field: "locations", value: "Vice City", evidenceQuote: "Vice City is the setting of GTA VI.",
+  }] });
+  try {
+    const [result] = await runOllamaIntake(fabricated.dependencies);
+    assert.equal(result?.status, "quarantined");
+    assert.match(result?.reason ?? "", /引句不在原文/);
+    assert.equal(fs.existsSync(path.join(fabricated.root, "data/entries")), false);
+  } finally {
+    fabricated.cleanup();
   }
 });
 
