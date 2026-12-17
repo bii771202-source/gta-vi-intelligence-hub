@@ -1,0 +1,33 @@
+{
+  "id": "intake-gta-guide-ambrosia-gta-6-places-gta-guide-2026-1",
+  "category": "locations",
+  "tags": [
+    "GTA VI",
+    "Ambrosia"
+  ],
+  "credibility": "C",
+  "credibilityReason": "由本機 qwen2.5:3b 依據已讀取文章整理；尚未完成本站獨立實測，採保守 C 級。",
+  "locations": [
+    "Ambrosia"
+  ],
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "Ambrosia",
+      "sourceRef": "gta-guide-ambrosia-gta-6-places-gta-guide-2026-12-17",
+      "evidenceQuote": "Ambrosia — a city featured in Grand Theft Auto VI ."
+    }
+  ],
+  "locationTranslations": [
+    {
+      "original": "Ambrosia",
+      "traditionalChinese": "安布羅西亞",
+      "kind": "proper_name",
+      "spatialValue": "Ambrosia"
+    }
+  ],
+  "prelaunch": false,
+  "updatedAt": "2026-12-17",
+  "chapter": "未標示",
+  "contentNature": "factual_claim"
+}

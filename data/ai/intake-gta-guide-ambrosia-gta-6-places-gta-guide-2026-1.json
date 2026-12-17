@@ -1,0 +1,17 @@
+{
+  "id": "intake-gta-guide-ambrosia-gta-6-places-gta-guide-2026-1",
+  "titleZh": "安布羅西亞的地理位置",
+  "summaryZh": "安布羅西亞 是 Grand Theft Auto VI 中的一座城市，位於 雷歐奈達州 的中部，靠近 Lake 雷歐奈達州 的西南岸。這座城市以工業為主，當地的經濟基礎是 Allied Crystal 糖廠及其大型加工設施。Final Chapter MC 也對該地區產生了重大影響。",
+  "claims": [
+    {
+      "id": "claim-01",
+      "text": "安布羅西亞 是 Grand Theft Auto VI 中的一座城市。",
+      "sourceRefs": [
+        "gta-guide-ambrosia-gta-6-places-gta-guide-2026-12-17"
+      ],
+      "contentNature": "factual_claim"
+    }
+  ],
+  "generatedBy": "Ollama qwen2.5:3b",
+  "generatedAt": "2026-12-17"
+}
