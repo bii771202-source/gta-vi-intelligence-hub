@@ -12,8 +12,8 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const share = z.object({
   version: z.union([z.literal(1), z.literal("1")]),
   id: z.string().regex(/^[a-f0-9]{64}$/i),
-  sharedAt: z.string().datetime({ offset: true }),
-  platform: z.string().trim().min(1).max(255),
+  sharedAt: z.string().datetime({ offset: true }).or(z.literal("")),
+  platform: z.string().trim().max(255),
   url: z.string().trim().max(4096),
   text: z.string().max(65536),
 });
@@ -34,6 +34,10 @@ function api(route: string): unknown {
 function parseShare(raw: Buffer, filename: string) {
   const s = share.parse(JSON.parse(new TextDecoder("utf8",{fatal:true}).decode(raw)));
   if (filename !== "inbox/" + s.id + ".json" || (!s.url && !s.text.trim())) throw Error();
+  // iOS can deliver the URL only in text and leave computed fields empty.
+  // Keep the original bytes and distinguish receipt time from unknown share time.
+  if (!s.url) s.url = s.text.match(/https?:\/\/[^\s<>"“”]+/i)?.[0] ?? "";
+  if (s.url.length > 4096) throw Error();
   let url = "";
   let article = false;
   let excerpt = "";
@@ -54,11 +58,12 @@ function parseShare(raw: Buffer, filename: string) {
     if (article || excerpt) url = clean.href;
   }
   const body = s.text.replace(/https?:\/\/\S+/gi,"").replace(/\s+/g," ").trim();
-  return { id:s.id.toLowerCase(), url, article, excerpt, body,  };
+  return { id:s.id.toLowerCase(), url, article, excerpt, body,
+    platform:s.platform || (url ? new URL(url).hostname : "text"), sharedAt:s.sharedAt || null };
 }
 
-type Receipt = { status:string; id?:string; link?:string; digest?:string; file?:string };
-type State = { tree?:string; retryAt?:number; items:Record<string,Receipt> };
+type Receipt = { parser?:number; platform?:string; receivedAt?:string; status:string; id?:string; link?:string; digest?:string; file?:string };
+type State = { parser?:number; tree?:string; retryAt?:number; items:Record<string,Receipt> };
 const listing = z.object({sha:z.string(), truncated:z.literal(false), tree:z.array(z.object({
   path:z.string(), type:z.string(), mode:z.string(), sha:z.string().regex(/^[a-f0-9]{40}$/), size:z.number().optional()
 }))});
@@ -87,8 +92,10 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
     try {
       z.object({private:z.literal(true),full_name:z.literal(repo)}).parse(request(""));
       const tree = listing.parse(request("/git/trees/main?recursive=1"));
-      if (state.tree===tree.sha) return stats;
-      const pending = tree.tree.filter(f=>f.path.startsWith("inbox/") && f.path.endsWith(".json") && !state.items[f.sha]);
+      const parser = 2;
+      if (state.parser===parser && state.tree===tree.sha) return stats;
+      const pending = tree.tree.filter(f=>f.path.startsWith("inbox/") && f.path.endsWith(".json") &&
+        (!state.items[f.sha] || (state.items[f.sha].status==="invalid" && state.items[f.sha].parser!==parser)));
       for (const f of pending.slice(0,20)) {
         let row:Receipt = {status:"invalid"};
         if (f.type==="blob" && f.mode==="100644" && f.size && f.size<=65536) {
@@ -106,7 +113,7 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
             const known = Object.values(state.items).some(r=>r.id===s.id ||
               (!(publishable && r.status==="private") && ((link && r.link===link) || (digest && r.digest===digest))));
             const titleOriginal = "phone-"+s.id.slice(0,32);
-            row = {id:s.id,link,digest,status:"duplicate"};
+            row = {id:s.id,link,digest,status:"duplicate",platform:s.platform};
             if (!known && !(publishable && duplicate(s.url,titleOriginal,"phone-"+f.sha+".json"))) {
               row.file = save({url:publishable?s.url:"", titleOriginal,language:"en",publishedAt:null,
                 retrievedAt:today(),note:"phone:"+f.sha});
@@ -115,10 +122,10 @@ export function syncPhone(root:string, request=api, save:(item:InboxItem)=>strin
           }
         }
         stats[row.status==="private"?"queued":row.status as "queued"|"duplicate"|"invalid"]++;
-        state.items[f.sha]=row;
+        state.items[f.sha]={...row,parser,receivedAt:new Date().toISOString()};
         checkpoint();
       }
-      if (pending.length<=20) state.tree=tree.sha;
+      if (pending.length<=20) { state.tree=tree.sha; state.parser=parser; }
       delete state.retryAt;
       checkpoint();
     } catch (err) {

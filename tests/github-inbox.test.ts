@@ -11,9 +11,9 @@ function setup(t:TestContext) {
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const blobs=new Map<string,Buffer>();
   const tree:{path:string;type:string;mode:string;sha:string;size:number}[]=[];
-  function add(n:number,url:string,text="") {
+  function add(n:number,url:string,text="",blank=false) {
     const id=n.toString(16).padStart(64,"0");
-    const raw=Buffer.from(JSON.stringify({version:"1",id,url,text,sharedAt:"2026-12-17T12:45:10+08:00",platform:"text"}));
+    const raw=Buffer.from(JSON.stringify({version:"1",id,url,text,sharedAt:blank?"":"2026-12-17T12:45:10+08:00",platform:blank?"":"text"}));
     const sha=createHash("sha1").update("blob "+raw.length+"\0").update(raw).digest("hex");
     blobs.set(sha,raw);
     tree.push({path:"inbox/"+id+".json",type:"blob",mode:"100644",sha,size:raw.length});
@@ -72,4 +72,22 @@ test("refuse nonprivate repositories and respect rate limits",t=>{
   const b=setup(t);
   assert.equal(b.run(()=>{throw Error("rate-limit")}).error,"rate-limit");
   assert.equal(b.run().error,"backoff");
+});
+
+test("recover iOS URL-only shares from an unchanged tree once, without inventing evidence",t=>{
+  const {root,run,add}=setup(t);
+  const sha=add(1,"","https://www.instagram.com/reel/example/?igsh=abc",true);
+  const dir=path.join(root,".automation/github-inbox");
+  fs.mkdirSync(dir,{recursive:true});
+  fs.writeFileSync(path.join(dir,"state.json"),JSON.stringify({tree:"1",items:{[sha]:{status:"invalid"}}}));
+  assert.equal(run().queued,1);
+  const item=readPhoneShare(root,"phone:"+sha);
+  assert.equal(item.platform,"instagram.com");
+  assert.equal(item.sharedAt,null);
+  assert.equal(item.body,"");
+  assert.equal(item.excerpt,"");
+  assert.equal(item.article,false);
+  assert.equal(run().queued,0);
+  add(2,"","https://instagram.com/reel/example/?igsh=other",true);
+  assert.equal(run().duplicate,1);
 });
