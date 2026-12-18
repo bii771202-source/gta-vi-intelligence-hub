@@ -34,7 +34,7 @@ export async function checkOllamaModel(): Promise<void> {
   }
 }
 
-function evidenceFormat(sourceRef: string, count: number, video: boolean) {
+function evidenceFormat(sourceRef: string, count: number, video: boolean, hint?:{value:string;segment:number}) {
   const string = { type: "string", minLength: 1 };
   const object = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
   const list = (items: unknown, maxItems: number, minItems=1) => ({ type: "array", items, minItems, maxItems });
@@ -48,9 +48,9 @@ function evidenceFormat(sourceRef: string, count: number, video: boolean) {
       contentNature:{type:"string",enum:["factual_claim","community_speculation","rumor"]}
     }),1),
     spatialCandidates:list(object({
-      field:{type:"string",enum:["locations","mapInfo"]}, value:string,
-      segment:{type:"integer",minimum:0,maximum:Math.max(0,count-1)}
-    }),30,0),
+      field:{type:"string",enum:hint?["locations"]:["locations","mapInfo"]}, value:hint?{type:"string",enum:[hint.value]}:string,
+      segment:hint?{type:"integer",enum:[hint.segment]}:{type:"integer",minimum:0,maximum:Math.max(0,count-1)}
+    }),hint?1:30,0),
     ...(video ? {translations:{type:"object",additionalProperties:string}} : {})
   });
 }
@@ -79,7 +79,7 @@ ${definitions.length?"優先處理原文明確定義的地名："+definitions.ma
         body: JSON.stringify({
           model: MODEL,
           stream: false,
-          format: evidenceFormat(sourceRef,segments.length,video),
+          format: evidenceFormat(sourceRef,segments.length,video, /^(oplay|entertainment14)-/.test(sourceRef)&&hints.length===1&&/[一-鿿]/.test(hints[0].value)?hints[0]:undefined),
           messages: [
             { role: "system", content: "你必須嚴格遵守 JSON 格式及來源限制。只輸出 JSON。" },
             { role: "user", content: prompt+"\n"+feedback },

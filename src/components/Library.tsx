@@ -6,18 +6,19 @@ import {groups,groupFor,label,reading,topic} from "@/lib/library";
 import type {SiteDoc} from "@/lib/search";
 import {Marks,useRecords} from "./LocationProgress";
 
-const clothes = [
+const baseClothes = [
   ["西裝外套","諾拉",569],["亮片馬甲","諾拉",369],
   ["黑色長裙","諾拉",539],["紅色高跟鞋","費魯喬圖奇",1695]
 ] as const;
 
-function Outfit(){
+function Outfit({docs}:{docs:SiteDoc[]}){
+  const clothes=[...new Map([...baseClothes,...docs.flatMap(d=>d.shopItems??[])].map(row=>[row[0],row])).values()];
   const {visited,toggle}=useRecords();
   const [shop,setShop]=useState("");
   const cost=clothes.reduce((sum,[name,,price])=>sum+(visited.includes("wear:"+name)?0:price),0);
   return <section className="box">
     <h3 className="text-xl font-bold">露西亞 · 單品預算</h3>
-    <p className="text-sm text-muted">依本站選錄單品估算，勾選已擁有的項目。價格及店名取自 <a href="https://oplay.cc/gta6/fits/o/uhssrco" className="underline">Oplay 穿搭投稿 ↗</a>，尚待查證。</p>
+    <p className="text-sm text-muted">依本站選錄單品估算，勾選已擁有的項目。新增單品依情報原文標價，初始價格及店名取自 <a href="https://oplay.cc/gta6/fits/o/uhssrco" className="underline">Oplay 穿搭投稿 ↗</a>，尚待查證。</p>
     <select aria-label="選擇店家" className="my-3 rounded bg-ink p-2" value={shop} onChange={e=>setShop(e.target.value)}><option value="">所有店家</option>{[...new Set(clothes.map(c=>c[1]))].map(s=><option key={s}>{s}</option>)}</select>
     {clothes.filter(c=>!shop||shop===c[1]).map(([name,vendor,price])=><label className="flex flex-wrap gap-3 border-t border-line py-2" key={name}><input type="checkbox" checked={visited.includes("wear:"+name)} onChange={()=>toggle("wear:"+name)}/>{name}<small className="text-muted">{vendor}</small><b className="ml-auto">${price}</b></label>)}
     <strong className="text-signal">全套尚需 ${cost.toLocaleString("en-US")}</strong>
@@ -36,7 +37,7 @@ function Browser({view,docs}:{view:string;docs:(SiteDoc & {chapter?:string})[]})
   const all=[...docs.filter(d=>d.type!=="community").map(d=>({
     title:d.titleZh,summary:d.summaryZh,href:d.href,category:d.category,detail:topic(d,d.chapter),
     source:(d.type==="guide"?"本站攻略":"本站情報")+" · "+d.verification,external:false
-  })),...reading.map(r=>({...r,external:true,source:(r.href.includes("oplay.cc")?"Oplay":"娛樂計程車")+" · 外部參考，待查證",
+  })),...reading.filter(r=>!docs.some(d=>d.referenceUrls?.includes(r.href))).map(r=>({...r,external:true,source:(r.href.includes("oplay.cc")?"Oplay":"娛樂計程車")+" · 外部參考，待查證",
     detail:r.title.match(/^第.章/)?.[0]??topic({category:r.category,titleZh:r.title,tags:[]})}))];
   const active=groups.find(g=>g[0]===view);
   const list=active?all.filter(d=>groupFor(d.category)===active):all;
@@ -67,7 +68,7 @@ function Browser({view,docs}:{view:string;docs:(SiteDoc & {chapter?:string})[]})
     <div className="relative">{[...groups.map(g=>g[0]),"progress","library"].map(id=><span className="anchor absolute top-0" id={id} key={id}/>)}</div>
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">{active?.[1]??(view==="progress"?"我的進度":"攻略資料庫")}</h2>
     <a className="text-sm text-signal" href="#library" onClick={reset}>全部主題 ↗</a></div>
-    {active?.[0]==="style"&&<Outfit/>}
+    {active?.[0]==="style"&&<Outfit docs={docs}/>}
     <div className="box">
       <div className="flex flex-wrap items-center justify-between gap-2"><b>已完成 {done} / {list.length} 筆 · {list.length?Math.round(100*done/list.length):0}%</b>
       <small>收藏 {list.filter(d=>visited.includes("star:"+d.href)).length} 筆 · 已探索 {docs.filter(d=>d.type==="intel"&&visited.includes(d.id)).length} 筆地圖情報</small></div>

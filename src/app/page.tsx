@@ -34,7 +34,7 @@ export default function Home() {
       <div className="relative max-w-lg">
         <p className="kicker">GTA VI　 /　 LEONIDA</p>
         <h1 className="my-3 text-3xl font-black tracking-tight md:text-5xl">雷歐奈達攻略站</h1>
-        <p className="mb-6 text-sm text-slate-200">{entries.length} 筆公開情報　{docs.filter(d=>d.type==="guide").length} 篇本站攻略　{reading.length} 篇外部參考</p>
+        <p className="mb-6 text-sm text-slate-200">{entries.length} 筆公開情報　{docs.filter(d=>d.type==="guide").length} 篇本站攻略　{reading.filter(r=>!docs.some(d=>d.referenceUrls?.includes(r.href))).length} 篇外部參考</p>
         <SearchForm/>
       </div>
     </section>

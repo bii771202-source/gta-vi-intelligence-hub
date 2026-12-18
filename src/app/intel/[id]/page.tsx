@@ -139,6 +139,7 @@ export default async function IntelPage({ params }: Props) {
             逐項主張查證
           </h2>
           <ol className="space-y-4">
+            {e.id.startsWith("intake-guide-")&&e.sources.length>1&&<p>以下依來源與擷取日期並列各版本說法，差異尚待查證。</p>}
             {e.verifiedClaims.map((claim) => {
               const supportingSources = e.sources.filter(
                 (source) =>
@@ -186,7 +187,7 @@ export default async function IntelPage({ params }: Props) {
                               className="text-signal underline"
                             >
                               {source.titleOriginal}
-                            </a>
+                            </a> · {source.retrievedAt}
                           </li>
                         ))}
                       </ul>

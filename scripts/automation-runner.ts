@@ -1,5 +1,6 @@
 import { social } from "./social.ts";
 import { syncPhone } from "./github-inbox.ts";
+import { guideDiscovery } from "./guide-discovery.ts";
 import { discover, cachedArticle } from "./discovery.ts";
 import { scanLocalVideo } from "./local-video.ts";
 import { scanFrames } from "./frame-ocr.ts";
@@ -158,7 +159,10 @@ async function latestGitHubDeployment(previous: unknown): Promise<unknown> {
 
 export const defaultAutomationDependencies: AutomationDependencies = {
   root: process.cwd(),
-  discovery: () => discover(process.cwd()),
+  discovery: async () => {
+    const guides=await guideDiscovery(process.cwd()).catch(()=>[{result:"guide state unavailable"}]);
+    return {...await discover(process.cwd()),guides};
+  },
   localVideo: () => scanLocalVideo(process.cwd()),
   scanFrames: () => scanFrames(process.cwd()),
   syncMuse: () => syncMuse(process.cwd()),
@@ -172,7 +176,7 @@ export const defaultAutomationDependencies: AutomationDependencies = {
     quarantine: path.join(INBOX, "quarantine"),
     sources: getSources(),
     findDuplicate,
-    fetchArticle: async (url, note) => note === "discovery:gta-guide" ? cachedArticle(process.cwd(), url) : fetchArticle(url),
+    fetchArticle: async (url, note) => (note === "discovery:gta-guide" || note === "discovery:guide") ? cachedArticle(process.cwd(), url) : fetchArticle(url),
     recordBatch: recorder(process.cwd()),
     generate: askOllama,
     today: () => new Date().toISOString().slice(0, 10),

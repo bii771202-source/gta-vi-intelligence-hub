@@ -57,6 +57,8 @@
     "verificationEligible": false,
     "independenceGroup": "screenrant"
   },
+  {"id": "oplay", "name": "Oplay", "kind": "media", "homepage": "https://oplay.cc/", "verificationEligible": false, "independenceGroup": "oplay"},
+  {"id": "entertainment14", "name": "娛樂計程車", "kind": "media", "homepage": "https://www.entertainment14.net/", "verificationEligible": false, "independenceGroup": "entertainment14"},
   {
     "id": "gta-guide",
     "name": "GTA Guide",

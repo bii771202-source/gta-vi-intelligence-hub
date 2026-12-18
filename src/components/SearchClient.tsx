@@ -9,12 +9,13 @@ import { GRADE_INFO } from "@/lib/grades";
 import { searchDocs, type SiteDoc } from "@/lib/search";
 import { PUBLISHED_GRADES } from "@/lib/types";
 
-const references=reading.map(r=>({
+const indexed=reading.map(r=>({
   id:r.href,titleZh:r.title,titleOriginal:"",summaryZh:r.summary,category:r.category,
   tags:[label(r.category),groupFor(r.category)[1],r.href.includes("oplay.cc")?"Oplay":"娛樂計程車"]
 }));
 
 export function SearchClient({ docs }: { docs: SiteDoc[] }) {
+  const references=indexed.filter(r=>!docs.some(d=>d.referenceUrls?.includes(r.id)));
   const params = useSearchParams();
   const urlQuery = params.get("q") ?? "";
   const [typed, setTyped] = useState<string | null>(null);

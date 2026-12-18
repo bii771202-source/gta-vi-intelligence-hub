@@ -62,9 +62,14 @@ export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[
       id: e.id,
       href: `/intel/${e.id}/`,
       titleZh: e.titleZh,
+      shopItems:e.category==="clothing"||e.category==="accessories" ? (e.spatialEvidence??[]).flatMap(ev=>{
+        const m=ev.evidenceQuote?.match(/(?:^|[。；])單品[：:]([^，。；]{1,24})，店家[：:]([^，。；]{1,24})，價格[：:]\$([1-9]\d{0,6})(?:[。；]|$)/);
+        return m&&m[2]===ev.value?[[m[1],m[2],Number(m[3])] as [string,string,number]]:[];
+      }):[],
+      referenceUrls:e.sources.filter(s=>["oplay","entertainment14"].includes(s.sourceId)).map(s=>decodeURI(s.url)),
       titleOriginal: e.sources.map((s) => s.titleOriginal).join(" "),
       summaryZh: [e.summaryZh, spatialText].filter(Boolean).join("\n"),
-      body: [spatialText, groupFor(e.category)[1], label(e.category),topic(e,e.chapter)].join(" "),
+      body: [spatialText,...(e.id.startsWith("intake-guide-")?e.verifiedClaims.map(c=>c.text):[]), groupFor(e.category)[1], label(e.category),topic(e,e.chapter)].join(" "),
       category: e.category,
       tags: e.tags,
       grade: e.credibility,

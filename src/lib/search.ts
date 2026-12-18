@@ -16,6 +16,8 @@ export interface SearchDoc {
 
 /** 全站搜尋結果：情報與攻略共用。 */
 export interface SiteDoc extends SearchDoc {
+  referenceUrls?:string[];
+  shopItems?:[string,string,number][];
   type: "intel" | "guide" | "community";
   href: string;
   verification: string;

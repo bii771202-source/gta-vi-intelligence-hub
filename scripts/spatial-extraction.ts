@@ -17,6 +17,9 @@ const definitionSuffix = "\\s*(?:[—–-]|is|was)\\s*(?:a |the )?(?:city|town|i
 
 function hasLocationContext(value: string, quote: string): boolean {
   const escaped = escapeRegExp(value);
+  if(/[一-鿿]/.test(value)&&place(value)){
+    return new RegExp("(?:^|[，。；：、！？」\\s])"+escaped+"(?:位於|座落在|在)(?:地圖)?(?:東南|西南|東北|西北|東邊|西邊|南邊|北邊|中部|北部|南部|東部|西部)(?=$|[，。；、！？」\\s])").test(quote);
+  }
   if (new RegExp("\\b" + escaped + definitionSuffix, "i").test(quote)) return true;
   const nameAfterPreposition = new RegExp(
     `\\b(?:in|at|near|within|inside|outside|north of|south of|east of|west of|located in|located at|located near|part of|home to)\\s+(?:the\\s+)?${escaped}\\b`,
@@ -99,7 +102,8 @@ export function evidenceSegments(content: string) {
 }
 
 export function groundedNames(segments: string[]) {
-  return segments.flatMap((evidenceQuote, segment) => places.flatMap(([english]) => {
+  return segments.flatMap((evidenceQuote, segment) => places.flatMap(([english,zh]) => {
+    if(evidenceQuote.includes(zh)&&hasLocationContext(zh,evidenceQuote))return [{field:"locations",value:zh as string,segment}];
     const value = new RegExp("\\b"+escapeRegExp(english)+"\\b","i").exec(evidenceQuote)?.[0];
     if (!value || !hasLocationContext(value,evidenceQuote)) return [];
     return [{field:"locations",value,segment}];

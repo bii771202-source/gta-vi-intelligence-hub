@@ -13,7 +13,7 @@ const sitemap = origin + "/sitemap.xml";
 const hour = 3600000;
 const categories = ["locations", "guides", "missions"];
 const excluded = /\b(?:advertisement|sponsored|affiliate|hardware|fps|graphics settings|benchmarks?|system requirements|preorder|patch notes|news|rumors?|leaks?|trailer|merch|drivers?|gpu|cpu|gta online)\b/i;
-const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+export const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 type Item = { url: string; section: string; version: string };
 type Progress = {
   seen: Record<string, string>; done: Record<string, string>; hashes: Record<string, string>;
@@ -21,12 +21,12 @@ type Progress = {
   failures: number; next: number; lastSuccess?: string; candidates: string[]; rotation: number
 };
 const initial = (): Progress => ({ seen: {}, done: {}, hashes: {}, failures: 0, next: 0, candidates: [], rotation: 0 });
-const defaults = {
+export const defaults = {
   request: fetch, wait: () => new Promise<void>(resolve => setTimeout(resolve, 3500)),
   now: Date.now, duplicate: findDuplicate, save: saveToInbox
 };
 
-function write(file: string, data: unknown) {
+export function write(file: string, data: unknown) {
   const tmp = file + "." + randomUUID();
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { flag: "wx", mode: 0o600 });
   fs.renameSync(tmp, file);
@@ -59,9 +59,9 @@ export function parseIndex(text: string) {
   return { items: [...items.values()], candidates: [...candidates] };
 }
 
-const cachePath = (root: string, url: string) => path.join(root, ".automation", "discovery", hash(url) + ".json");
+export const cachePath = (root: string, url: string) => path.join(root, ".automation", "discovery", hash(url) + ".json");
 export function cachedArticle(root: string, url: string): ArticleContent {
-  validateArticleUrl(url);
+  if(!/^https:\/\/(?:oplay\.cc\/gta6\/|www\.entertainment14\.net\/blog\/post\/)/.test(url))validateArticleUrl(url);
   const article = JSON.parse(fs.readFileSync(cachePath(root, url), "utf8"));
   if (article.url !== url || typeof article.content !== "string" || typeof article.title !== "string") throw Error("搜尋快照不符");
   return article;

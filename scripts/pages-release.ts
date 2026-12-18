@@ -16,7 +16,8 @@ const locations = (xml: string) => Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/
 export function approvedChanges(root: string, status: string, plan: Plan) {
   const files = status.split("\0").filter(Boolean).map(line => {
     const file = line.slice(3);
-    if (!line.startsWith("?? ") || !/^data\/(entries|ai|raw)\/intake-[a-z0-9-]+\.json$/.test(file))
+    const revision=line.startsWith(" M ") && /^data\/(entries|ai|raw)\/intake-guide-[a-f0-9]{20}\.json$/.test(file) && plan.prior?.[file];
+    if ((!line.startsWith("?? ") && !revision) || !/^data\/(entries|ai|raw)\/intake-[a-z0-9-]+\.json$/.test(file))
       throw Error("存在未核准修改或暫存內容");
     const target = path.join(root, file);
     if (fs.realpathSync(target) !== target || digest(target) !== plan.files[file]) throw Error("核准雜湊不符 " + file);
@@ -132,6 +133,10 @@ export async function release(root: string, command: Command, request = read, pu
   const check = async () => {
     const status = await command("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
     const files = approvedChanges(root, status, plan);
+    for(const file of files)if(plan.prior?.[file]){
+      const old=await command("git",["show",plan.head+":"+file]);
+      if(createHash("sha256").update(old).digest("hex")!==plan.prior[file])throw Error("攻略基準不符");
+    }
     if (!files.length) return files;
     if (await git("ls-files", "--", ".automation") || await git("branch", "--show-current") !== "main" || await head() !== plan.head ||
       !allowed.has(await git("remote", "get-url", "--push", "--all", "origin")) ||

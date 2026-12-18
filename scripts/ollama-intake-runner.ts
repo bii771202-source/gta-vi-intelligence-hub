@@ -1,3 +1,4 @@
+import {revision} from "./guide-revision.ts";
 import { readPhoneShare } from "./github-inbox.ts";
 import { spawnSync } from "node:child_process";
 import { place, places, normalizeLabels } from "../src/lib/places.ts";
@@ -36,7 +37,7 @@ export interface OllamaIntakeDependencies {
     content: string,
     sourceRef: string,
   ): Promise<Record<string, unknown>>;
-  recordBatch?(id: string, rows: readonly (readonly [string, unknown])[]): void;
+  recordBatch?(id: string, rows: readonly (readonly [string, unknown])[], base?:Record<string,string>): void;
   today(): string;
 }
 
@@ -153,7 +154,8 @@ export async function processIntakeFile(
     name,
   );
 
-  if (duplicate) {
+  const guide=item.note==="discovery:guide" && ["oplay","entertainment14"].includes(source.id);
+  if (duplicate && !guide) {
     throw new Error(`重複情報，拒絕匯入：${duplicate}`);
   }
 
@@ -165,9 +167,14 @@ export async function processIntakeFile(
     throw new Error("文章全文不足 500 字元。");
   }
 
-  const sourceRef = `${source.id}-${slug(article.title)}-${slug(item.retrievedAt)}`;
-  const id = `intake-${slug(sourceRef)}`;
+  const details=guide ? article as ArticleContent & {entity:string;digest:string;category?:string}:null;
+  if(details && (!/^[a-f0-9]{20}$/.test(details.entity)||details.url!==articleUrl||
+    createHash("sha256").update(details.content.normalize("NFKC").replace(/\s+/g," ").trim()).digest("hex")!==details.digest))throw Error("攻略快照不符");
+  const sourceRef = details ? source.id+"-"+details.digest.slice(0,20) : `${source.id}-${slug(article.title)}-${slug(item.retrievedAt)}`;
+  const id = details ? "intake-guide-"+details.entity : `intake-${slug(sourceRef)}`;
 
+  const updating=details && fs.existsSync(path.join(dependencies.root,"data/raw",id+".json"));
+  if(guide && duplicate && (!updating||!duplicate.includes(id)))throw Error("攻略重複");
   const raw = parseWithContext("rawSchema", () => rawSchema.parse({
     id,
     sources: [{
@@ -226,7 +233,7 @@ export async function processIntakeFile(
 
   const meta = parseWithContext("entrySchema", () => entrySchema.parse({
     id,
-    category,
+    category:details?.category??category,
     tags: Array.isArray(tags) ? tags.map(t => typeof t === "string" ? normalizeLabels(t) : t) : tags,
     locationTranslations: spatial.flatMap(({ field, value }) => {
       const term = place(value);
@@ -251,7 +258,8 @@ export async function processIntakeFile(
           field: candidate.field,
           value: candidate.value,
           sourceRef,
-          evidenceQuote: candidate.evidenceQuote,
+          evidenceQuote: details && candidate.field==="locations" && candidate.evidenceQuote.startsWith(candidate.value+"在") && /[東西南北]/.test(candidate.evidenceQuote.split(/[；。]/)[0]) ?
+            candidate.evidenceQuote.split(/[；。]/)[0] : candidate.evidenceQuote,
         })),
       }
       : {}),
@@ -270,7 +278,8 @@ export async function processIntakeFile(
     [path.join(dependencies.root, "data/entries", `${id}.json`), meta],
   ] as const;
 
-  for (const [file] of files) {
+  const update=updating?revision(dependencies.root,files):null;
+  if(!update)for (const [file] of files) {
     if (fs.existsSync(file)) {
       throw new Error(
         `資料已存在，拒絕覆蓋：${path.relative(dependencies.root, file)}`,
@@ -281,17 +290,21 @@ export async function processIntakeFile(
   const created: string[] = [];
 
   try {
-    for (const [file, value] of files) {
-      writeExclusive(file, value);
+    for (const [file, value] of update?.files??files) {
+      if(update){
+        writeExclusive(file+".next",value);
+        fs.renameSync(file+".next",file);
+      }else writeExclusive(file, value);
       created.push(file);
     }
 
     fs.mkdirSync(dependencies.processed, { recursive: true });
-    dependencies.recordBatch?.(id, files);
+    dependencies.recordBatch?.(id, update?.files??files,update?.base);
     moveFileExclusive(inboxPath, path.join(dependencies.processed, name));
   } catch (error) {
     for (const file of created) {
-      fs.rmSync(file, { force: true });
+      if(update)fs.writeFileSync(file,update.prior[files.findIndex(([f])=>f===file)]);
+      else fs.rmSync(file, { force: true });
     }
     throw error;
   }

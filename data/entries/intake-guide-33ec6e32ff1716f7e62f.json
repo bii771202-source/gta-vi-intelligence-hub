@@ -1,0 +1,36 @@
+{
+  "id": "intake-guide-33ec6e32ff1716f7e62f",
+  "category": "locations",
+  "tags": [
+    "GTA VI",
+    "雷歐奈達州",
+    "罪惡市",
+    "Vice City",
+    "地圖"
+  ],
+  "credibility": "C",
+  "credibilityReason": "由本機 qwen2.5:3b 依據已讀取文章整理；尚未完成本站獨立實測，採保守 C 級。",
+  "locations": [
+    "罪惡市"
+  ],
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "罪惡市",
+      "sourceRef": "oplay-b301e4c64b08bce8c7a8",
+      "evidenceQuote": "罪惡市在東南，官方分六大區域、遊戲地圖上是五個郡"
+    }
+  ],
+  "locationTranslations": [
+    {
+      "original": "罪惡市",
+      "traditionalChinese": "罪惡市",
+      "kind": "proper_name",
+      "spatialValue": "罪惡市"
+    }
+  ],
+  "prelaunch": false,
+  "updatedAt": "2026-12-18",
+  "chapter": "未標示",
+  "contentNature": "factual_claim"
+}

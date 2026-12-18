@@ -1,0 +1,17 @@
+{
+  "id": "intake-guide-33ec6e32ff1716f7e62f",
+  "titleZh": "雷歐奈達州地圖怎麼看？郡界與區域的差別",
+  "summaryZh": "查找罪惡市時，先從州的東南方找起。Oplay 將地圖上的五個郡與宣傳介紹的六大區域分開整理，兩套名稱不宜直接互換。",
+  "claims": [
+    {
+      "id": "claim1",
+      "text": "依 Oplay 整理，罪惡市位在雷歐奈達州東南方。遊戲地圖採郡名，與宣傳中的區域劃分不同。",
+      "sourceRefs": [
+        "oplay-b301e4c64b08bce8c7a8"
+      ],
+      "contentNature": "factual_claim"
+    }
+  ],
+  "generatedBy": "Ollama qwen2.5:3b",
+  "generatedAt": "2026-12-18"
+}
