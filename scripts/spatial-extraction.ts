@@ -1,4 +1,4 @@
-import { places } from "../src/lib/places.ts";
+import { place, places } from "../src/lib/places.ts";
 import { z } from "zod";
 
 const candidateSchema = z.strictObject({
@@ -82,4 +82,60 @@ export function definedPlaces(text: string): SpatialCandidate[] {
     }
   }
   return [...found.values()];
+}
+
+// Split before inference. Never combine unrelated lines (including subtitle cues).
+export function evidenceSegments(content: string) {
+  const segments = new Set<string>();
+  for (const line of content.split(/\r?\n|(?<=[.!?。！？])\s+/u)) {
+    const sentence = line.trim();
+    for (let start = 0; start < sentence.length; start += 300) {
+      const quote = sentence.slice(start, start + 400).trim();
+      if (quote) segments.add(quote);
+      if (start + 400 >= sentence.length) break;
+    }
+  }
+  return [...segments];
+}
+
+export function groundedNames(segments: string[]) {
+  return segments.flatMap((evidenceQuote, segment) => places.flatMap(([english]) => {
+    const value = new RegExp("\\b"+escapeRegExp(english)+"\\b","i").exec(evidenceQuote)?.[0];
+    if (!value || !hasLocationContext(value,evidenceQuote)) return [];
+    return [{field:"locations",value,segment}];
+  }));
+}
+
+const selection = z.strictObject({
+  field: z.enum(["locations", "mapInfo"]),
+  value: z.string().trim().min(1).max(200),
+  segment: z.number().int().nonnegative(),
+});
+
+export async function groundAnalysis(content: string, segments: string[],
+  generate: (feedback: string) => Promise<Record<string, unknown>>) {
+  let feedback = "";
+  for (;;) {
+    const output = await generate(feedback);
+    try {
+      const proposals = z.array(selection).max(30).parse(output.spatialCandidates);
+      if (!feedback && !proposals.length && groundedNames(segments).length) {
+        throw Error("原文有地理語境，請檢查漏選的片段");
+      }
+      const candidates = proposals.map(({field, value, segment}) => {
+        const evidenceQuote = segments[segment];
+        if (!evidenceQuote) throw Error("片段編號不存在");
+        // Resolve a translated glossary label only to a unique spelling in this very segment.
+        const name = place(value)?.english;
+        const matches = name ? [...evidenceQuote.matchAll(new RegExp("\\b"+escapeRegExp(name)+"\\b","gi"))] : [];
+        if (!evidenceQuote.includes(value) && matches.length===1) value=matches[0][0];
+        return {field,value,evidenceQuote};
+      });
+      return {...output, spatialCandidates:validateSpatialCandidates(candidates,content)} as Record<string,unknown>;
+    } catch (error) {
+      if (feedback) throw error;
+      const reason = error instanceof z.ZodError ? "欄位或片段編號格式錯誤" : String(error).split("：")[0];
+      feedback = "上次驗證失敗："+reason+"。僅修正一次，請重新核對地理語境、原名及對應片段編號，刪除無法確認的候選。";
+    }
+  }
 }

@@ -116,3 +116,26 @@ test("地名使用本站詞表，別名可搜尋，未確認名稱仍保留", as
   assert.deepEqual(definedPlaces("The item is a Port Gellhorn postcard."), []);
   assert.equal(definedPlaces("Port Gellhorn — city in a coastal region.")[0].value, "Port Gellhorn");
 });
+
+test("segment selection restores the source spelling and only the original quote", async () => {
+  const {evidenceSegments,groundAnalysis,groundedNames}=await import("../scripts/spatial-extraction.ts");
+  const content="Vice City, Baby!\nTravel across the state of Leonida.";
+  const segments=evidenceSegments(content);
+  assert.deepEqual(groundedNames(segments),[{field:"locations",value:"Leonida",segment:1}]);
+  const output=await groundAnalysis(content,segments,async feedback=>({
+    spatialCandidates:[{field:"locations",value:"雷歐奈達州",segment:feedback?1:0}]
+  }));
+  assert.deepEqual(output.spatialCandidates,[{field:"locations",value:"Leonida",evidenceQuote:segments[1]}]);
+});
+
+test("a fabricated quote or mismatched segment gets only one correction",async()=>{
+  const {groundAnalysis}=await import("../scripts/spatial-extraction.ts");
+  const line="A chapter title";
+  let calls=0;
+  await assert.rejects(groundAnalysis(line,[line],async feedback=>{
+    calls++;
+    return {spatialCandidates:[{field:"locations",value:"Vice City",segment:0,
+      ...(feedback?{}:{evidenceQuote:"In Vice City"})}]};
+  }),/證據引句/);
+  assert.equal(calls,2);
+});
