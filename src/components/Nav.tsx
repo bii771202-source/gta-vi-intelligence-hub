@@ -2,46 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isCategoryHidden } from "@/lib/categories";
 import type { CategorySlug } from "@/lib/types";
 
-const LINKS = [
-  ["/", "首頁"],
-  ["/search/", "搜尋"],
-  ["/community/", "社群情報"],
-  ["/characters/", "角色資料"],
-  ["/vehicles/", "車輛資料"],
-  ["/weapons/", "武器資料"],
-  ["/locations/", "地點資料"],
-  ["/map/", "地圖"],
-  ["/category/main-missions/", "任務"],
-  ["/category/tips/", "技巧"],
-  ["/category/money/", "金錢"],
-  ["/category/vehicles/", "車輛"],
-  ["/credibility/", "可信度"],
-] as const;
-
-export function Nav({ categories }: { categories: CategorySlug[] }) {
-  const path = usePathname();
-  return (
-    <header className="sticky top-0 z-10 border-b border-line bg-ink">
-      <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-2 md:flex-row md:items-center md:gap-6">
-        <Link href="/" className="font-display text-2xl font-bold">
-          GTA VI Intelligence Hub
-        </Link>
-        <nav aria-label="主選單" className="-mx-2 flex flex-wrap md:ml-auto">
-          {LINKS.filter(([href]) => !isCategoryHidden(href, categories)).map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-              className="whitespace-nowrap border-b-2 border-transparent px-2 py-2 text-sm sm:px-3 text-muted hover:text-paper aria-[current=page]:border-signal aria-[current=page]:text-paper"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+export function Nav({categories}:{categories:CategorySlug[]}) {
+  const path=usePathname();
+  const root=(process.env.NEXT_PUBLIC_BASE_PATH??"")+"/";
+  return <header className="sticky top-0 z-10 border-b border-line bg-ink/95 backdrop-blur">
+    <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-2 lg:flex-row lg:items-center lg:justify-between">
+      <Link href="/" className="font-display text-2xl font-bold"><span className="text-signal">GTA VI</span> Intelligence Hub</Link>
+      <div className="flex items-center"><nav aria-label="主選單" className="navrail min-w-0">
+        <a href={root}>首頁</a><a href={root+"#story"}>章節攻略</a>
+        <Link href="/map/" aria-current={path==="/map/"?"page":undefined}>地圖</Link>
+        <a href={root+"#progress"}>我的進度</a><a href={root+"#atlas"}>圖鑑</a>
+        <a href={root+"#style"}>穿搭助手</a><a href={root+"#updates"}>近期更新</a>
+        <Link href="/search/">搜尋</Link>
+        </nav><details className="extra"><summary>更多</summary><div>
+          <Link href="/community/">社群情報</Link><Link href="/locations/">地點資料</Link>
+          {categories.includes("vehicles")&&<Link href="/vehicles/">載具資料</Link>}
+          {categories.includes("weapons")&&<Link href="/weapons/">武器資料</Link>}
+          {categories.includes("characters")&&<Link href="/characters/">角色資料</Link>}
+          <Link href="/credibility/">可信度制度</Link><Link href="/submit/">提供情報</Link>
+        </div></details>
       </div>
-    </header>
-  );
+    </div>
+  </header>
 }

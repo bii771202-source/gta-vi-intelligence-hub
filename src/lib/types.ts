@@ -57,7 +57,7 @@ export const RELATION_LABEL = {
 export const CATEGORIES = [
   { slug: "tips", name: "實用技巧與機制", desc: "操作方式、系統機制與上手要點" },
   { slug: "money", name: "金錢與寶藏", desc: "收入來源與資金保管" },
-  { slug: "vehicles", name: "車輛", desc: "汽車、船隻與取得方式" },
+  { slug: "vehicles", name: "載具", desc: "汽車、船隻與取得方式" },
   { slug: "weapons", name: "武器與裝備", desc: "槍械、配件與購買地點" },
   { slug: "characters", name: "角色資料", desc: "主角與登場人物" },
   { slug: "locations", name: "地圖與地點", desc: "Leonida 各地區與設施" },
@@ -70,6 +70,16 @@ export const CATEGORIES = [
   { slug: "businesses", name: "商店與商業設施", desc: "商店、服務設施與商業場所" },
   { slug: "properties", name: "房產與安全屋", desc: "房產、安全屋與可取得地點" },
   { slug: "activities", name: "活動與休閒玩法", desc: "競賽、娛樂與其他活動" },
+  { slug: "chapters", name: "章節攻略", desc: "解鎖、分歧與結局" },
+  { slug: "items", name: "道具", desc: "消耗品與工具" },
+  { slug: "cheats", name: "作弊碼", desc: "輸入與限制" },
+  { slug: "wildlife", name: "動物", desc: "野生動物與魚類" },
+  { slug: "accessories", name: "配件與刺青", desc: "手錶、飾品及刺青" },
+  { slug: "puzzles", name: "解謎", desc: "密碼與機關" },
+  { slug: "trophies", name: "獎盃與成就", desc: "白金與完成度" },
+  { slug: "challenges", name: "挑戰", desc: "靶場、競速與特技" },
+  { slug: "radio", name: "電台與音樂", desc: "頻道、曲目與談話節目" },
+  { slug: "crime", name: "犯罪與搶劫", desc: "據點、通緝與逃脫" },
 ] as const;
 
 export type CategorySlug = (typeof CATEGORIES)[number]["slug"];

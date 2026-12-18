@@ -1,3 +1,4 @@
+import { Marks } from "@/components/LocationProgress";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,6 +62,7 @@ export default async function IntelPage({ params }: Props) {
     <article className="max-w-3xl space-y-6">
       <Link href={`/category/${category.slug}/`} className="text-sm text-signal underline">{category.name}</Link>
       <h1 className="text-3xl font-bold">{e.titleZh}</h1>
+      <Marks id={"/intel/"+e.id+"/"}/>
       <div className="border border-line bg-panel p-4">
         <GradeBadge grade={e.credibility} withLabel />
         {warnings.length > 0 && (

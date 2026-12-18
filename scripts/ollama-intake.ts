@@ -1,3 +1,4 @@
+import { CATEGORIES } from "../src/lib/types.ts";
 import { placePrompt } from "../src/lib/places.ts";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -39,7 +40,7 @@ function evidenceFormat(sourceRef: string, count: number, video: boolean) {
   const list = (items: unknown, maxItems: number, minItems=1) => ({ type: "array", items, minItems, maxItems });
   return object({
     titleZh: string, summaryZh: string,
-    category:{type:"string",enum:["locations","tips","money","vehicles","weapons","characters","main-missions","side-missions","collectibles","easter-eggs","clothing","hairstyles","businesses","properties","activities"]},
+    category:{type:"string",enum:CATEGORIES.map(c=>c.slug)},
     tags:list(string,4),
     claims:list(object({
       id:{type:"string",pattern:"^[a-z0-9]+(-[a-z0-9]+)*$"}, text:string,
@@ -66,6 +67,7 @@ export async function askOllama(title: string, content: string, sourceRef: strin
 ${video?"translations 以原文地名為鍵，繁體譯名為值。":""}
 ${definitions.length?"優先處理原文明確定義的地名："+definitions.map(d=>d.value).join("、"):""}
 已通過逐字及地理語境檢查的可選片段，優先核對：${JSON.stringify(hints)}
+依主題選 category，不要只因包含地點就選 locations。分類對照：${CATEGORIES.map(c=>c.slug+"="+c.name).join("、")}
 標題不能作為證據：${title}
 原文片段：${JSON.stringify(indexed)}`;
 

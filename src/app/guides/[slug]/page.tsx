@@ -1,3 +1,4 @@
+import { Marks } from "@/components/LocationProgress";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function GuidePage({ params }: Props) {
   return (
     <article className="max-w-3xl">
       <h1 className="text-3xl font-bold">{guide.title}</h1>
+      <Marks id={"/guides/"+guide.slug+"/"}/>
       <p className="mt-2 text-muted">{guide.summary}更新於 {guide.updatedAt}。</p>
       <div className="prose-guide">
         <Markdown source={guide.body} />

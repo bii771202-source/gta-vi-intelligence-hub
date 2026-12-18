@@ -1,3 +1,4 @@
+import {groupFor,label,topic} from "./library.ts";
 /** 只在建置時執行：把已通過發布檢查的情報與攻略整理成搜尋、最新更新與關聯資料。 */
 import { marked, type Token, type Tokens } from "marked";
 import { getEntries, toPublishInput } from "./data.ts";
@@ -46,7 +47,7 @@ export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[
     titleZh: g.title,
     titleOriginal: "",
     summaryZh: g.summary,
-    body: toPlainText(g.body),
+    body: [toPlainText(g.body),groupFor(g.category)[1],label(g.category)].join(" "),
     category: g.category,
     tags: [],
     verification: guideVerification(g, entries),
@@ -63,7 +64,7 @@ export function buildSiteDocs(allEntries: Entry[], allGuides: Guide[]): SiteDoc[
       titleZh: e.titleZh,
       titleOriginal: e.sources.map((s) => s.titleOriginal).join(" "),
       summaryZh: [e.summaryZh, spatialText].filter(Boolean).join("\n"),
-      body: spatialText,
+      body: [spatialText, groupFor(e.category)[1], label(e.category),topic(e,e.chapter)].join(" "),
       category: e.category,
       tags: e.tags,
       grade: e.credibility,

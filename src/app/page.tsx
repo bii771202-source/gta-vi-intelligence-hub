@@ -1,105 +1,53 @@
 import Link from "next/link";
-import { EntryList } from "@/components/EntryList";
-import { GradeBadge } from "@/components/GradeBadge";
+import { Library } from "@/components/Library";
 import { ResultList } from "@/components/ResultList";
 import { SearchForm } from "@/components/SearchForm";
-import { visibleCategories } from "@/lib/categories";
 import { getPublicEntries } from "@/lib/data";
-import { getPublicGuides } from "@/lib/guides";
-import { GRADE_INFO } from "@/lib/grades";
+import { reading } from "@/lib/library";
 import { getSiteDocs, latestUpdates } from "@/lib/siteIndex";
-import { PUBLISHED_GRADES } from "@/lib/types";
 
 export default function Home() {
-  const entries = getPublicEntries();
-  const featured = entries.filter((e) => e.featured);
-  const guides = getPublicGuides();
-  const latest = latestUpdates(getSiteDocs(), 5);
-  const heading = "mb-3 text-xl font-bold";
-
-  return (
-    <div className="space-y-12">
-      <section className="space-y-5 pt-4">
-        <h1 className="font-display text-6xl font-bold leading-none sm:text-8xl">
-          GTA VI
-          <span className="mt-2 block text-3xl sm:text-5xl">Intelligence Hub</span>
-        </h1>
-        <p className="max-w-xl text-muted">Leonida 的攻略、彩蛋與實用技巧，每一筆都附來源，並標明有多可信。</p>
-        <SearchForm />
-        {latest[0] && (
-          <p className="text-sm text-muted">
-            資料更新日期：<time dateTime={latest[0].updatedAt}>{latest[0].updatedAt}</time>
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby="grades">
-        <h2 id="grades" className="sr-only">情報可信度標示</h2>
-        <ul className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4 lg:grid-cols-4">
-          {PUBLISHED_GRADES.map((g) => (
-            <li key={g} className="flex items-center gap-3 bg-ink p-3">
-              <GradeBadge grade={g} />
-              <span className="text-sm" aria-hidden="true">{GRADE_INFO[g].label}</span>
-            </li>
-          ))}
-        </ul>
-        <Link href="/credibility/" className="mt-2 inline-block text-sm text-muted underline">分級標準</Link>
-      </section>
-
-      <section>
-        <h2 className={heading}>精選攻略</h2>
-        {guides.map((g) => (
-          <Link key={g.slug} href={`/guides/${g.slug}/`} className="mb-4 block border-l-4 border-signal bg-panel p-4">
-            <span className="block font-bold">{g.title}</span>
-            <span className="block text-sm text-muted">{g.summary}</span>
-          </Link>
-        ))}
-        <EntryList entries={featured} />
-        <p className="mt-2 text-xs text-muted">由編輯挑選。</p>
-      </section>
-
-      <section>
-        <h2 className={heading}>最新更新</h2>
-        <ResultList docs={latest} compact />
-        <Link href="/search/" className="mt-2 inline-block text-sm text-muted underline">瀏覽全部內容</Link>
-      </section>
-
-      <section>
-        <h2 className={heading}>分類入口</h2>
-        <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleCategories([...entries, ...guides]).map((c) => (
-            <li key={c.slug} className="border-t border-line">
-              <Link href={`/category/${c.slug}/`} className="group flex items-baseline gap-3 py-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold group-hover:text-signal">{c.name}</span>
-                  <span className="block text-sm text-muted">{c.desc}</span>
-                </span>
-                <span className="font-display text-3xl text-muted">
-                  {entries.filter((e) => e.category === c.slug).length}
-                  <span className="sr-only"> 筆</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <Link
-          href="/map/"
-          className="block border border-line p-8 hover:border-signal sm:p-12"
-          style={{
-            backgroundImage:
-              "linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px)",
-            backgroundSize: "32px 32px",
-          }}
-        >
-          <span className="inline-block bg-ink p-3">
-            <span className="block text-2xl font-bold">Leonida 互動地圖</span>
-            <span className="block text-sm text-muted">建置中。目前可先瀏覽地點百科。</span>
-          </span>
-        </Link>
-      </section>
+  const entries=getPublicEntries();
+  const docs=getSiteDocs();
+  const chapters=new Map(entries.map(e=>[e.id,e.chapter]));
+  const latest=latestUpdates(docs,5);
+  return <div className="space-y-7">
+    <section className="horizon">
+      <svg className="coast" viewBox="0 0 610 330" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#322453"/><stop offset=".67" stopColor="#f06a87"/><stop offset=".8" stopColor="#ffbc7c"/><stop offset="1" stopColor="#32617c"/></linearGradient>
+          <linearGradient id="sun" x2="0" y2="1"><stop stopColor="#fff6b4"/><stop offset="1" stopColor="#ff8e53"/></linearGradient>
+          <pattern id="lights" width="11" height="13" patternUnits="userSpaceOnUse"><path stroke="#ffc58b" opacity=".5" d="M1 3h4"/></pattern>
+          <g id="palm" fill="#101526"><path d="M0 0Q-27-115 6-206Q-16-110 14 0Z"/>
+            {[0,36,77,130,170,204,236].map(a=><path key={a} transform={`translate(5 -198) rotate(${a})`} d="M0 0Q45-42 91 10L64-1 65 4 48-5 49 1 31-6 33-2Z"/>)}
+          </g>
+        </defs>
+        <path fill="url(#sky)" d="M0 0h610v330H0z"/>
+        <circle cx="315" cy="154" r="103" fill="url(#sun)"/>
+        {[0,1,2,3,4,5].map(i=><path key={i} stroke="#f47683" strokeWidth={i+1} d={`M208 ${137+i*15}h214`}/>)}
+        {[63,89,40,105,127,72,88,56,73,47,57,93,151,122,67,98,62,88,139,90,71].map((h,i)=><g key={i} transform={`translate(${i*30} ${254-h})`}><rect width="32" height={h} fill={i%2?"#262340":"#483256"}/><rect x="5" y="6" width="21" height={h-7} fill="url(#lights)"/><path stroke="#261e37" d="M8 0v-13"/></g>)}
+        <path d="M0 240H610v90H0z" fill="#123046"/>
+        {Array.from({length:33},(_,i)=><path key={i} stroke={i%3?"#7cf4d7":"#ffb473"} opacity=".48" strokeWidth="2" d={`M${(i*171)%570} ${247+(i*19)%80}h${20+i*2}`}/>)}
+        <use href="#palm" transform="translate(517 345) scale(1.37)"/><use href="#palm" transform="translate(580 345) scale(.86)"/>
+        <path d="M0 330Q210 297 358 315Q538 291 610 282V330Z" fill="#101526"/>
+      </svg>
+      <div className="relative max-w-lg">
+        <p className="kicker">GTA VI　 /　 LEONIDA</p>
+        <h1 className="my-3 text-3xl font-black tracking-tight md:text-5xl">雷歐奈達攻略站</h1>
+        <p className="mb-6 text-sm text-slate-200">{entries.length} 筆公開情報　{docs.filter(d=>d.type==="guide").length} 篇本站攻略　{reading.length} 篇外部參考</p>
+        <SearchForm/>
+      </div>
+    </section>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Link className="shortcut" href="/map/"><b>◎　互動地圖</b><span>探索地點與關聯情報 →</span></Link>
+      <a className="shortcut" href="#progress"><b>◴　我的進度</b><span>查看完成度與收藏 →</span></a>
     </div>
-  );
+    <h2 className="text-xl font-bold">依主題探索</h2>
+    <Library docs={docs.map(d=>({...d,chapter:d.type==="intel"?chapters.get(d.id):undefined}))}/>
+    <section id="updates" className="scroll-mt-32">
+      <h2 className="mb-4 text-2xl font-bold">近期更新</h2>
+      <ResultList docs={latest} compact/>
+      <Link className="mt-3 inline-block text-signal" href="/changelog/">查看更新紀錄 →</Link>
+    </section>
+  </div>;
 }
