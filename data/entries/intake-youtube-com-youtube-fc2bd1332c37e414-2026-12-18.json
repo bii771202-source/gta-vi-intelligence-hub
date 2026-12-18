@@ -1,0 +1,35 @@
+{
+  "id": "intake-youtube-com-youtube-fc2bd1332c37e414-2026-12-18",
+  "category": "locations",
+  "tags": [
+    "GTA VI",
+    "Leonida",
+    "任務",
+    "地點"
+  ],
+  "credibility": "C",
+  "credibilityReason": "由本機 qwen2.5:3b 依據已讀取文章整理；尚未完成本站獨立實測，採保守 C 級。",
+  "locations": [
+    "Leonida"
+  ],
+  "spatialEvidence": [
+    {
+      "field": "locations",
+      "value": "Leonida",
+      "sourceRef": "youtube-com-youtube-fc2bd1332c37e414-2026-12-18",
+      "evidenceQuote": "Complete 8 mission strands for strangers across the state of Leonida."
+    }
+  ],
+  "locationTranslations": [
+    {
+      "original": "Leonida",
+      "traditionalChinese": "雷歐奈達州",
+      "kind": "proper_name",
+      "spatialValue": "Leonida"
+    }
+  ],
+  "prelaunch": false,
+  "updatedAt": "2026-12-18",
+  "chapter": "未標示",
+  "contentNature": "factual_claim"
+}

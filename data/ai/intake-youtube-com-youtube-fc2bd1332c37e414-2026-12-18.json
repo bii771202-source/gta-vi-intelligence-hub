@@ -1,0 +1,17 @@
+{
+  "id": "intake-youtube-com-youtube-fc2bd1332c37e414-2026-12-18",
+  "titleZh": "雷歐奈達州",
+  "summaryZh": "GTA VI 提供了多種任務和挑戰，玩家可以在其中探索州內的各種地點。",
+  "claims": [
+    {
+      "id": "claim1",
+      "text": "玩家可以在州內的多個地點完成任務。",
+      "sourceRefs": [
+        "youtube-com-youtube-fc2bd1332c37e414-2026-12-18"
+      ],
+      "contentNature": "factual_claim"
+    }
+  ],
+  "generatedBy": "Ollama qwen2.5:3b",
+  "generatedAt": "2026-12-18"
+}
